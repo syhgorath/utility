@@ -1,0 +1,43 @@
+# Kaldırma öncesi (salt okunur, --check'te de çalışır; hem <uyg>_kaldir eylemleri hem genel kaldir). Girdi: k_yz, k_isaret, k_kurulu, k_kayit_eski.
+# 1) Bu uygulamaya bağımlı kurulu bir uygulama varsa HİÇBİR ŞEY değiştirmeden durur. 2) Neyin kaldırılacağını ve nelerin KALACAĞINI yazar.
+- name: Stop when an installed application depends on this one
+  ansible.builtin.assert:
+    that: k_bagimlilar | length == 0
+    fail_msg: >-
+      kurulum: {{ k_yz }} kaldırılamaz: kurulu {{ k_bagimlilar | join(', ') }} ona bağlı. Önce {{ k_bagimlilar | map('regex_replace', '$', '_kaldir') | join(', ') }}
+      eylemini çalıştırın. Hiçbir şey değiştirilmedi.
+    quiet: true
+  vars:
+    k_bagimlilar: >-
+      {% set sonuc = [] %}{% for ad in (k_isaret.yazilimlar | default({})) %}{%
+        if k_yz in kurulum_katalog.get(ad, {}).get('gerektirir', []) %}{% set _ = sonuc.append(ad) %}{% endif %}{% endfor %}{{ sonuc }}
+  when: k_kurulu
+
+- name: Say that there is nothing to remove
+  ansible.builtin.debug:
+    msg: "kurulum: {{ k_yz }} bu sunucuda bu paketle kurulu değil; kaldırılacak bir şey yok. Hiçbir şey değiştirilmez."
+  when: not k_kurulu
+
+- name: Show what is removed and what stays
+  ansible.builtin.debug:
+    msg:
+      - "kurulum: KALDIRILACAK ({{ k_yz }}, {{ k_kayit_eski.mod }}): {{ k_gidecek }}."
+      - "kurulum: KALACAK (silinmez): {{ k_kalacak }}. Yeniden kurarsanız aynı veri ve parolalar kullanılır."
+      - "kurulum: ETKİSİ: {{ k_etki }}"
+  vars:
+    k_docker: "{{ k_kayit_eski.mod == 'docker' }}"
+    k_gidecek: >-
+      {{ ('kurulum-' ~ k_yz ~ ' konteyneri (docker compose down; veri klasörü kalır)') if k_docker | bool
+         else (k_katalog.servis ~ ' servisi durdurulur ve devre dışı bırakılır; ' ~ k_katalog.paket ~ ' paketi kaldırılır (apt remove; purge YOK)'
+               ~ ('; yönetilen site bağlantısı /etc/nginx/sites-enabled/kurulum' if k_yz == 'nginx' else '')) }}{{
+         ('; ortak ' ~ k_ana ~ '/.env içindeki ' ~ (k_yz | upper) ~ '_HOST / _PORT satırları') if k_katalog.baglanti_anahtari | default(true) else '' }}
+    k_kalacak: >-
+      {{ (k_ana ~ '/' ~ k_yz ~ '/ klasörü (veri data/' ~ ((' ve ' ~ (k_katalog.ek_dizinler | join('/, ')) ~ '/ (sertifikalar)') if k_katalog.ek_dizinler | default([]) else '')
+          ~ ', compose.yml, yedekler' ~ (', gizli değerler .env' if k_katalog.gizli else '') ~ '), indirilen imaj, ortak docker ağı ve Docker') if k_docker | bool
+         else ('veri dizini (' ~ k_katalog.native_veri ~ (' ya da /var/lib/mariadb' if k_yz == 'mariadb' else '') ~ '), yapılandırma (' ~ k_katalog.native_ayar ~ ')'
+               ~ ((', parola dosyası ' ~ k_ana ~ '/' ~ k_yz ~ '/.env') if k_katalog.gizli else '')) }}
+    k_etki: >-
+      {{ "Proxy'nin yönlendirdiği TÜM siteler erişilemez olur; yalnız proxy üzerinden açılan uygulamalar tarayıcıdan ulaşılamaz. 80, 443 ve 81 boşalır." if k_yz == 'proxy'
+         else ("Redis arayüzü kapanır; Redis'e ve verisine dokunulmaz." if k_yz == 'redisui'
+         else k_yz ~ " durur: ona bağlanan uygulamalar ve (varsa) Nginx Proxy Manager'daki yönlendirmeler çalışmaz.") }}
+  when: k_kurulu

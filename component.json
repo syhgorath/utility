@@ -323,7 +323,8 @@
       "confirm": "yes-no",
       "warnings": [
         "Servisi durdurur ve kaldırır; VERİYE DOKUNMAZ (veri klasörü, .env ve compose.yml kalır; 'compose down -v' ve 'apt purge' kullanılmaz). Veriyi silmek sizin elinizdedir.",
-        "Docker taban kaldırma v0.1'de yok. Kaldırılan yazılım işaret dosyasında 'kaldirilan' altında kayıtlı kalır."
+        "Docker taban kaldırma v0.1'de yok. Kaldırılan yazılım işaret dosyasında 'kaldirilan' altında kayıtlı kalır.",
+        "Redis Insight kuruluyken Redis kaldırılamaz: önce redisui_kaldir."
       ],
       "outputs": {
         "format": "keyvalue-line",
@@ -448,6 +449,54 @@
           "degisen",
           "yukseltme",
           "gizli"
+        ]
+      }
+    },
+    "nginx_kaldir_onizle": {
+      "cmd": "ansible-playbook playbooks/nginx_kaldir_onizle.yml --check --diff",
+      "effects": [],
+      "requires_sudo": true,
+      "confirm": "none",
+      "warnings": [
+        "Salt okunur (--check --diff): nginx_kaldir'in neyi kaldıracağını ve nelerin KALACAĞINI gösterir; servis, paket ve konteyner işlemleri çalışmaz.",
+        "Hedef sabittir: nginx (kurulum_yazilim etkisiz). Kurulu değilse hiçbir şey değiştirmez."
+      ],
+      "outputs": {
+        "format": "keyvalue-line",
+        "prefix": "SSHPOCKET_RESULT utility.nginx_kaldir_onizle",
+        "keys": [
+          "yazilim",
+          "kuruluydu",
+          "mod",
+          "surum",
+          "degisen"
+        ]
+      }
+    },
+    "nginx_kaldir": {
+      "cmd": "ansible-playbook playbooks/nginx_kaldir.yml",
+      "effects": [
+        "changes-config"
+      ],
+      "requires_sudo": true,
+      "requires": [
+        "nginx_kaldir_onizle"
+      ],
+      "confirm": "yes-no",
+      "warnings": [
+        "nginx uygulamasını durdurur ve kaldırır. VERİLER SİLİNMEZ. Web kökü, yapılandırma ve compose.yml KALIR; native modda paket apt remove ile kaldırılır (purge yok).",
+        "Hedef sabittir: nginx (kurulum_yazilim etkisiz). Kurulu değilse hiçbir şey değiştirmez.",
+        "nginx'e bağlanan uygulamalar ve Nginx Proxy Manager yönlendirmeleri çalışmaz."
+      ],
+      "outputs": {
+        "format": "keyvalue-line",
+        "prefix": "SSHPOCKET_RESULT utility.nginx_kaldir",
+        "keys": [
+          "yazilim",
+          "kuruluydu",
+          "mod",
+          "surum",
+          "degisen"
         ]
       }
     },
@@ -663,6 +712,54 @@
         ]
       }
     },
+    "mariadb_kaldir_onizle": {
+      "cmd": "ansible-playbook playbooks/mariadb_kaldir_onizle.yml --check --diff",
+      "effects": [],
+      "requires_sudo": true,
+      "confirm": "none",
+      "warnings": [
+        "Salt okunur (--check --diff): mariadb_kaldir'in neyi kaldıracağını ve nelerin KALACAĞINI gösterir; servis, paket ve konteyner işlemleri çalışmaz.",
+        "Hedef sabittir: MariaDB (kurulum_yazilim etkisiz). Kurulu değilse hiçbir şey değiştirmez."
+      ],
+      "outputs": {
+        "format": "keyvalue-line",
+        "prefix": "SSHPOCKET_RESULT utility.mariadb_kaldir_onizle",
+        "keys": [
+          "yazilim",
+          "kuruluydu",
+          "mod",
+          "surum",
+          "degisen"
+        ]
+      }
+    },
+    "mariadb_kaldir": {
+      "cmd": "ansible-playbook playbooks/mariadb_kaldir.yml",
+      "effects": [
+        "changes-config"
+      ],
+      "requires_sudo": true,
+      "requires": [
+        "mariadb_kaldir_onizle"
+      ],
+      "confirm": "yes-no",
+      "warnings": [
+        "MariaDB uygulamasını durdurur ve kaldırır. VERİLER SİLİNMEZ. Veritabanı verisi, parola (.env) ve yapılandırma KALIR; native modda paket apt remove ile kaldırılır (purge yok).",
+        "Hedef sabittir: MariaDB (kurulum_yazilim etkisiz). Kurulu değilse hiçbir şey değiştirmez.",
+        "MariaDB'ye bağlanan uygulamalar çalışmaz."
+      ],
+      "outputs": {
+        "format": "keyvalue-line",
+        "prefix": "SSHPOCKET_RESULT utility.mariadb_kaldir",
+        "keys": [
+          "yazilim",
+          "kuruluydu",
+          "mod",
+          "surum",
+          "degisen"
+        ]
+      }
+    },
     "redis_durum": {
       "cmd": "ansible-playbook playbooks/redis_durum.yml",
       "effects": [],
@@ -772,6 +869,55 @@
           "degisen",
           "yukseltme",
           "gizli"
+        ]
+      }
+    },
+    "redis_kaldir_onizle": {
+      "cmd": "ansible-playbook playbooks/redis_kaldir_onizle.yml --check --diff",
+      "effects": [],
+      "requires_sudo": true,
+      "confirm": "none",
+      "warnings": [
+        "Salt okunur (--check --diff): redis_kaldir'in neyi kaldıracağını ve nelerin KALACAĞINI gösterir; servis, paket ve konteyner işlemleri çalışmaz.",
+        "Hedef sabittir: Redis (kurulum_yazilim etkisiz). Kurulu değilse hiçbir şey değiştirmez.",
+        "Redis Insight kuruluyken çalışmaz: hiçbir şey değiştirmeden durur, önce redisui_kaldir gerekir."
+      ],
+      "outputs": {
+        "format": "keyvalue-line",
+        "prefix": "SSHPOCKET_RESULT utility.redis_kaldir_onizle",
+        "keys": [
+          "yazilim",
+          "kuruluydu",
+          "mod",
+          "surum",
+          "degisen"
+        ]
+      }
+    },
+    "redis_kaldir": {
+      "cmd": "ansible-playbook playbooks/redis_kaldir.yml",
+      "effects": [
+        "changes-config"
+      ],
+      "requires_sudo": true,
+      "requires": [
+        "redis_kaldir_onizle"
+      ],
+      "confirm": "yes-no",
+      "warnings": [
+        "Redis uygulamasını durdurur ve kaldırır. VERİLER SİLİNMEZ. Redis verisi, parola (.env) ve yapılandırma KALIR; native modda paket apt remove ile kaldırılır (purge yok).",
+        "Hedef sabittir: Redis (kurulum_yazilim etkisiz). Kurulu değilse hiçbir şey değiştirmez.",
+        "Redis Insight kuruluyken çalışmaz: hiçbir şey değiştirmeden durur, önce redisui_kaldir gerekir."
+      ],
+      "outputs": {
+        "format": "keyvalue-line",
+        "prefix": "SSHPOCKET_RESULT utility.redis_kaldir",
+        "keys": [
+          "yazilim",
+          "kuruluydu",
+          "mod",
+          "surum",
+          "degisen"
         ]
       }
     },
@@ -890,6 +1036,54 @@
         ]
       }
     },
+    "proxy_kaldir_onizle": {
+      "cmd": "ansible-playbook playbooks/proxy_kaldir_onizle.yml --check --diff",
+      "effects": [],
+      "requires_sudo": true,
+      "confirm": "none",
+      "warnings": [
+        "Salt okunur (--check --diff): proxy_kaldir'in neyi kaldıracağını ve nelerin KALACAĞINI gösterir; servis, paket ve konteyner işlemleri çalışmaz.",
+        "Hedef sabittir: Nginx Proxy Manager (kurulum_yazilim etkisiz). Kurulu değilse hiçbir şey değiştirmez."
+      ],
+      "outputs": {
+        "format": "keyvalue-line",
+        "prefix": "SSHPOCKET_RESULT utility.proxy_kaldir_onizle",
+        "keys": [
+          "yazilim",
+          "kuruluydu",
+          "mod",
+          "surum",
+          "degisen"
+        ]
+      }
+    },
+    "proxy_kaldir": {
+      "cmd": "ansible-playbook playbooks/proxy_kaldir.yml",
+      "effects": [
+        "changes-config"
+      ],
+      "requires_sudo": true,
+      "requires": [
+        "proxy_kaldir_onizle"
+      ],
+      "confirm": "yes-no",
+      "warnings": [
+        "Nginx Proxy Manager uygulamasını durdurur ve kaldırır. VERİLER SİLİNMEZ. Hesap, yönlendirmeler (data/) ve sertifikalar (letsencrypt/) KALIR.",
+        "Hedef sabittir: Nginx Proxy Manager (kurulum_yazilim etkisiz). Kurulu değilse hiçbir şey değiştirmez.",
+        "Proxy'nin yönlendirdiği TÜM siteler erişilemez olur; yalnız proxy üzerinden açılan uygulamalar tarayıcıdan ulaşılamaz."
+      ],
+      "outputs": {
+        "format": "keyvalue-line",
+        "prefix": "SSHPOCKET_RESULT utility.proxy_kaldir",
+        "keys": [
+          "yazilim",
+          "kuruluydu",
+          "mod",
+          "surum",
+          "degisen"
+        ]
+      }
+    },
     "redisui_durum": {
       "cmd": "ansible-playbook playbooks/redisui_durum.yml",
       "effects": [],
@@ -999,6 +1193,54 @@
           "degisen",
           "yukseltme",
           "gizli"
+        ]
+      }
+    },
+    "redisui_kaldir_onizle": {
+      "cmd": "ansible-playbook playbooks/redisui_kaldir_onizle.yml --check --diff",
+      "effects": [],
+      "requires_sudo": true,
+      "confirm": "none",
+      "warnings": [
+        "Salt okunur (--check --diff): redisui_kaldir'in neyi kaldıracağını ve nelerin KALACAĞINI gösterir; servis, paket ve konteyner işlemleri çalışmaz.",
+        "Hedef sabittir: Redis Insight (kurulum_yazilim etkisiz). Kurulu değilse hiçbir şey değiştirmez."
+      ],
+      "outputs": {
+        "format": "keyvalue-line",
+        "prefix": "SSHPOCKET_RESULT utility.redisui_kaldir_onizle",
+        "keys": [
+          "yazilim",
+          "kuruluydu",
+          "mod",
+          "surum",
+          "degisen"
+        ]
+      }
+    },
+    "redisui_kaldir": {
+      "cmd": "ansible-playbook playbooks/redisui_kaldir.yml",
+      "effects": [
+        "changes-config"
+      ],
+      "requires_sudo": true,
+      "requires": [
+        "redisui_kaldir_onizle"
+      ],
+      "confirm": "yes-no",
+      "warnings": [
+        "Redis Insight uygulamasını durdurur ve kaldırır. VERİLER SİLİNMEZ. Arayüz verisi ve şifreleme anahtarı (.env) KALIR; Redis'e dokunulmaz.",
+        "Hedef sabittir: Redis Insight (kurulum_yazilim etkisiz). Kurulu değilse hiçbir şey değiştirmez.",
+        "Nginx Proxy Manager'daki arayüz yönlendirmesi çalışmaz."
+      ],
+      "outputs": {
+        "format": "keyvalue-line",
+        "prefix": "SSHPOCKET_RESULT utility.redisui_kaldir",
+        "keys": [
+          "yazilim",
+          "kuruluydu",
+          "mod",
+          "surum",
+          "degisen"
         ]
       }
     }
