@@ -6,8 +6,13 @@
       - "{{ ansible_facts.python.executable }}"
       - -I
       - "-"
-      - "{{ {'mod': k_st[k_d_yz].mod, 'erisim': k_st[k_d_yz].erisim, 'port': k_st[k_d_yz].port | string} | to_json }}"
+      # Pi-hole'da ağa açık olan DNS portudur (web arayüzü ayrı seçilir)
+      - "{{ {'mod': k_st[k_d_yz].mod, 'erisim': k_duvar_erisim, 'port': k_duvar_port | string} | to_json }}"
     stdin: "{{ lookup('ansible.builtin.file', 'duvar_oku.py') }}"
+  vars:
+    k_duvar_erisim: >-
+      {{ (('agdan' if k_st.pihole.dns is match('.*:53$') else k_st.pihole.dns) if k_d_yz == 'pihole' else k_st[k_d_yz].erisim) }}
+    k_duvar_port: "{{ 53 if k_d_yz == 'pihole' else k_st[k_d_yz].port }}"
   register: kurulum_duvar_ham
   changed_when: false
   failed_when: false

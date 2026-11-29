@@ -1,0 +1,74 @@
+# Pi-hole kurulum/yükseltme ön koşulları (salt okunur, --check'te de çalışır; hiçbir değişiklikten ÖNCE): genel IPv4 yok (açık DNS çözümleyici olmasın),
+# yerel bir adres var, o adreste 53 boş. Sunucunun kendi çözümleyici ayarına DOKUNULMAZ.
+- name: Read the network state
+  ansible.builtin.include_tasks: "{{ playbook_dir }}/../roles/pihole/tasks/ag_oku.yml"
+
+- name: Stop when the addresses cannot be read
+  ansible.builtin.assert:
+    that: k_pihole_ag.hata == ''
+    fail_msg: "kurulum: Pi-hole için sunucunun ağ durumu okunamadı ({{ k_pihole_ag.hata }}). Açık DNS çözümleyici riskine karşı duruldu; hiçbir şey değiştirilmedi."
+    quiet: true
+
+- name: Refuse a server with a public IPv4 address
+  ansible.builtin.assert:
+    that: k_pihole_ag.genel | length == 0
+    fail_msg: >-
+      kurulum: sunucuda genel IPv4 adresi var ({{ k_pihole_ag.genel[:3] | join(', ') }}). Pi-hole burada kurulmaz: internete açık bir DNS çözümleyici
+      kötüye kullanılır. Hiçbir şey değiştirilmedi.
+    quiet: true
+
+- name: Require a local address on the default route
+  ansible.builtin.assert:
+    that: k_pihole_ag.adres is not none
+    fail_msg: >-
+      kurulum: varsayılan rotanın arayüzünde yerel (10/8, 172.16/12, 192.168/16) IPv4 adresi bulunamadı; Pi-hole'un DNS'i yalnız böyle bir adrese yayınlanır.
+      Hiçbir şey değiştirilmedi.
+    quiet: true
+
+# çalışan kendi konteynerinin dinleyicisi dolu sayılmaz
+- name: Ports published by the running Pi-hole itself
+  ansible.builtin.command: docker port kurulum-pihole
+  register: kurulum_pihole_yayin
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Refuse a busy DNS port
+  ansible.builtin.assert:
+    that: k_pihole_ag.dolu53 | length == 0 or (k_pihole_ag.adres ~ ':53') in k_kendi
+    fail_msg: >-
+      kurulum: {{ k_pihole_ag.adres }} adresinde 53 numaralı port dolu: {{ k_pihole_ag.dolu53 | join(', ') }}. O DNS hizmetini durdurun ya da yalnız başka
+      adreste dinlemesini sağlayın. Hiçbir şey değiştirilmedi.
+    quiet: true
+  vars:
+    k_kendi: >-
+      {{ (kurulum_pihole_yayin.stdout_lines | default([]) | map('regex_replace', '^.*-> ', '') | list) if kurulum_pihole_yayin.rc | default(1) == 0 else [] }}
+
+- name: Derive the Pi-hole publish addresses
+  ansible.builtin.set_fact:
+    k_pihole_adres: "{{ k_pihole_ag.adres }}"
+    # web arayüzü: agdan yalnız yerel adrese (0.0.0.0'a DEĞİL)
+    k_bind: "{{ {'ic': '', 'sunucu': '127.0.0.1', 'agdan': k_pihole_ag.adres}[k_erisim] }}"
+    k_pihole_hedef: "{{ k_pihole_ag.adres if kurulum_pihole_alan_hedef == 'otomatik' else kurulum_pihole_alan_hedef }}"
+    k_pihole_alani: "{{ '' if kurulum_pihole_alan in ['', 'yok'] else kurulum_pihole_alan }}"
+
+- name: Warn about a DNS address change of the installed Pi-hole
+  ansible.builtin.debug:
+    msg: >-
+      kurulum: DEĞİŞECEK pihole DNS adresi {{ k_kayit_eski.dns }} -> {{ k_pihole_adres }}. Yönlendiricide (DHCP dns-server) de yeni adresi vermeniz gerekir.
+  when: k_kurulu and k_kayit_eski.dns | default('') != '' and k_kayit_eski.dns != k_pihole_adres
+
+- name: Explain the Pi-hole publish and the address stability
+  ansible.builtin.debug:
+    msg:
+      - >-
+        kurulum: Pi-hole DNS {{ k_pihole_adres }}:53 (TCP ve UDP) adresine yayınlanır; sunucunun kendi çözümleyici ayarına dokunulmaz. Docker'ın yayınladığı
+        port ufw kurallarına TAKILMAZ. DHCP ve NTP sunucusu kapalıdır.
+      - >-
+        {{ 'BİLGİ: ' ~ k_pihole_adres ~ ' adresi DHCP ile alınmış görünüyor. Yönlendiricide bu sunucu için sabit (rezervasyonlu) kira tanımlı olmalı; tanımlıysa
+        bu bilgi yine görünür. Adres değişirse ağın ad çözümü durur.' if k_pihole_ag.dhcp == 'dhcp'
+        else 'BİLGİ: ' ~ k_pihole_adres ~ ' adresi sunucuda sabit tanımlı görünüyor; yönlendiricinin bu adresi başkasına vermediğinden emin olun.' }}
+      - >-
+        {{ 'Yerel alan: *.' ~ k_pihole_alani ~ ' -> ' ~ k_pihole_hedef if k_pihole_alani != '' else 'Yerel alan kapalı.' }}
+        Arayüz: {{ 'http://' ~ k_bind ~ ':' ~ k_port if k_erisim != 'ic' else 'yalnız ortak docker ağında (kurulum-pihole:80)' }}.
+        Yönetici parolası sunucuda: sudo cat {{ k_ana }}/pihole/yonetici-parolasi

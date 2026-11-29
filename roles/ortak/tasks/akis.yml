@@ -61,6 +61,13 @@
             tasks_from: onkosul
           when: kurulum_islem in ['kur', 'yukselt'] and k_yz == 'redisui'
 
+        # Pi-hole: genel IPv4 yok, yerel adres var, o adreste 53 boş (hiçbir değişiklikten önce)
+        - name: Pi-hole network requirements
+          ansible.builtin.include_role:
+            name: pihole
+            tasks_from: onkosul
+          when: kurulum_islem in ['kur', 'yukselt'] and k_yz == 'pihole'
+
         # proxy'nin üç sabit portu birden boş olmalı (tek portlu denetim yetmez)
         - name: Proxy port check
           ansible.builtin.include_role:

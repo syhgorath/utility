@@ -1,0 +1,41 @@
+# kurulum tarafından üretildi (Pi-hole). Elle düzenlenirse sonraki kur/yukselt bu dosyayı yeniden yazar. Parola bu dosyada YOK: docker secret dosyasıdır
+# (yonetici-parolasi, 0600). DNS yalnız sunucunun yerel adresine yayınlanır; DHCP ve NTP sunucusu kapalıdır, ek yetki (cap_add) verilmez.
+services:
+  pihole:
+    image: {{ k_imaj }}
+    container_name: kurulum-pihole
+    hostname: pihole
+    restart: unless-stopped
+    ports:
+      - "{{ k_pihole_adres }}:53:53/tcp"
+      - "{{ k_pihole_adres }}:53:53/udp"
+{% if k_erisim != 'ic' %}
+      - "{{ k_bind }}:{{ k_port }}:80/tcp"
+{% endif %}
+    environment:
+      # docker köprü ağında gelen sorgular yerel alt ağdan görünmez: belge ALL ister; dışa açıklığı yukarıdaki tek adresli yayın sınırlar
+      FTLCONF_dns_listeningMode: "ALL"
+      FTLCONF_dns_upstreams: "{{ kurulum_pihole_ust_dns | join(';') }}"
+      FTLCONF_misc_dnsmasq_lines: "{{ ('address=/' ~ k_pihole_alani ~ '/' ~ k_pihole_hedef ~ ';local=/' ~ k_pihole_alani ~ '/') if k_pihole_alani != '' else '' }}"
+      FTLCONF_dhcp_active: "false"
+      FTLCONF_ntp_ipv4_active: "false"
+      FTLCONF_ntp_ipv6_active: "false"
+      FTLCONF_ntp_sync_active: "false"
+      FTLCONF_webserver_port: "80"
+      WEBPASSWORD_FILE: "pihole_webpasswd"
+    # konteynerin kendi ad çözümü sunucunun ayarına bağlı olmasın (sunucu DNS olarak bu Pi-hole'u alırsa döngü olur)
+    dns:
+{% for s in kurulum_pihole_ust_dns | reject('search', '#') %}
+      - "{{ s }}"
+{% endfor %}
+    secrets:
+      - pihole_webpasswd
+    volumes:
+      - ./data:/etc/pihole
+secrets:
+  pihole_webpasswd:
+    file: ./yonetici-parolasi
+networks:
+  default:
+    name: {{ kurulum_docker_ag }}
+    external: true

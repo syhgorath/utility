@@ -33,11 +33,13 @@
          ('; ortak ' ~ k_ana ~ '/.env içindeki ' ~ (k_yz | upper) ~ '_HOST / _PORT satırları') if k_katalog.baglanti_anahtari | default(true) else '' }}
     k_kalacak: >-
       {{ (k_ana ~ '/' ~ k_yz ~ '/ klasörü (veri data/' ~ ((' ve ' ~ (k_katalog.ek_dizinler | join('/, ')) ~ '/ (sertifikalar)') if k_katalog.ek_dizinler | default([]) else '')
-          ~ ', compose.yml, yedekler' ~ (', gizli değerler .env' if k_katalog.gizli else '') ~ '), indirilen imaj, ortak docker ağı ve Docker') if k_docker | bool
+          ~ ', compose.yml, yedekler' ~ (', gizli değerler .env' if k_katalog.gizli else '') ~ ((', ' ~ k_katalog.kalan_not) if k_katalog.kalan_not | default('') else '')
+          ~ '), indirilen imaj, ortak docker ağı ve Docker') if k_docker | bool
          else ('veri dizini (' ~ k_katalog.native_veri ~ (' ya da /var/lib/mariadb' if k_yz == 'mariadb' else '') ~ '), yapılandırma (' ~ k_katalog.native_ayar ~ ')'
                ~ ((', parola dosyası ' ~ k_ana ~ '/' ~ k_yz ~ '/.env') if k_katalog.gizli else '')) }}
     k_etki: >-
       {{ "Proxy'nin yönlendirdiği TÜM siteler erişilemez olur; yalnız proxy üzerinden açılan uygulamalar tarayıcıdan ulaşılamaz. 80, 443 ve 81 boşalır." if k_yz == 'proxy'
          else ("Redis arayüzü kapanır; Redis'e ve verisine dokunulmaz." if k_yz == 'redisui'
-         else k_yz ~ " durur: ona bağlanan uygulamalar ve (varsa) Nginx Proxy Manager'daki yönlendirmeler çalışmaz.") }}
+         else ("AĞDA AD ÇÖZÜMÜ DURUR: yönlendiricide DNS olarak bu sunucu veriliyorsa istemciler hiçbir adı çözemez. ÖNCE yönlendiricide dns-server değerini değiştirin (sunucunun kendisi bu Pi-hole'u kullanıyorsa o da etkilenir)." if k_yz == 'pihole'
+         else k_yz ~ " durur: ona bağlanan uygulamalar ve (varsa) Nginx Proxy Manager'daki yönlendirmeler çalışmaz.")) }}
   when: k_kurulu

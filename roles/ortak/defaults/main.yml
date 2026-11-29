@@ -1,6 +1,6 @@
 # Ortak varsayılanlar (component.json vars ile aynı). Playbook'lar bu dosyayı vars_files ile yükler (include_role varsayılanları sonraki görevlere açmaz);
 # sshpocket değerleri -e ile verir ve bunların üstündedir.
-kurulum_yazilim: "docker"           # docker | nginx | mariadb | redis | proxy | redisui
+kurulum_yazilim: "docker"           # docker | nginx | mariadb | redis | proxy | redisui | pihole
 kurulum_mod: "native"               # native | docker (yazilim=docker iken yok sayılır)
 kurulum_ana_klasor: "/srv/homelab"
 # Uygulama başına mod: otomatik = genel kurulum_mod. Kurulu uygulamanın modu değiştirilemez (kaldir + kur).
@@ -31,6 +31,16 @@ kurulum_proxy_surum: "2.17.1"
 kurulum_redisui_erisim: "ic"        # ic (port yayınlanmaz) | sunucu (127.0.0.1)
 kurulum_redisui_surum: "3.10.2"
 kurulum_redisui_port: 5540          # erisim=sunucu iken 127.0.0.1'deki port (manifest değişkeni değil)
+# Pi-hole (yalnız docker). DNS 53 yalnız sunucunun yerel adresine yayınlanır; DHCP ve NTP sunucusu kapalıdır.
+kurulum_pihole_arayuz: "agdan"      # web arayüzü: agdan (yalnız yerel adres) | ic (yalnız docker ağı) | sunucu (127.0.0.1)
+kurulum_pihole_arayuz_port: 8081    # web arayüzünün yayın portu (53, 80, 443 olamaz)
+kurulum_pihole_alan: "lab.home.arpa"   # *.<alan> yerel adı; boş ya da 'yok' = kapalı
+kurulum_pihole_alan_hedef: "otomatik"  # otomatik (bu sunucunun yerel IPv4'ü) | IPv4 adresi
+kurulum_pihole_ust_dns: ["1.1.1.1", "9.9.9.9"]   # üst çözümleyiciler (1-4; IPv4/IPv6, isteğe bağlı #port)
+kurulum_pihole_surum: "2026.11.0"
+# ortak akış erişimi ve portu uygulama adından okur (manifest değişkeni değil)
+kurulum_pihole_erisim: "{{ kurulum_pihole_arayuz }}"
+kurulum_pihole_port: "{{ kurulum_pihole_arayuz_port }}"
 
 # İç değerler
 kurulum_supported_os: { Ubuntu: ["26.04"] }
@@ -93,7 +103,20 @@ kurulum_katalog:
     hazirlik: true                    # roles/redisui/tasks/hazirlik.yml: veri sahibi ve Redis parolası
     saglik_deneme: 60
     baglanti_anahtari: false
+  pihole:
+    imaj: pihole/pihole
+    konteyner_port: 80                # web arayüzü (konteyner içi)
+    paket: ""                         # native modu yok
+    servis: ""
+    gizli: []                         # yönetici parolası ayrı dosyada (roles/pihole/tasks/hazirlik.yml)
+    surumler: ["2026.11.0"]           # 2026.10.1 ve öncesi 2026.11.0'daki güvenlik düzeltmelerini içermez: listede yok
+    native_veri: ""
+    portlar: [53]                     # başka uygulamaya verilmez
+    hazirlik: true
+    kalan_not: "yönetici parolası dosyası (yonetici-parolasi)"
+    saglik_deneme: 100                # ilk açılış engel listesini indirir
+    baglanti_anahtari: false
 # genel özetin kurulu/portlar listelerine GİRMEYEN uygulamalar: o değerler 64 karakterde kesilir ve dolu (README "Sonuç satırı sınırı")
-kurulum_ozet_disi: [proxy, redisui]
+kurulum_ozet_disi: [proxy, redisui, pihole]
 # native modu olmayan uygulamalar: genel kurulum_mod uygulanmaz
-kurulum_yalniz_docker: [proxy, redisui]
+kurulum_yalniz_docker: [proxy, redisui, pihole]

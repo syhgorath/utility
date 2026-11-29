@@ -13,6 +13,8 @@ yok "adlandırılmış volume yok (volumes: üst düzey)" '^volumes:'
 yok "ufw'ye yazılmıyor (ufw modülü/komutu)" 'community\.general\.ufw|ansible\.builtin\.ufw|ufw +(allow|deny|limit|enable|insert|delete|route)'
 yok "docker grubuna kullanıcı eklenmiyor" 'groups: *docker|usermod .*docker|append: *true.*docker'
 yok "docker.sock mount yok" 'docker\.sock'
+# kabuktaki "${ ... #" Jinja'da yorum başlangıcıdır: görev dosyası yüklenemez ve bunu syntax-check görmez (dinamik include)
+yok "kabuk uzunluk/kırpma ifadesi \${#...} yok (Jinja yorumu sayılır)" '\$\{#'
 yok "privileged konteyner yok" 'privileged: *true'
 # Nginx Proxy Manager bu değişkenlerdeki parolayı günlüğe yazar; paket NPM hesabı oluşturmaz
 yok "NPM yönetici parolası verilmiyor (INITIAL_ADMIN_*)" 'INITIAL_ADMIN_'
