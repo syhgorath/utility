@@ -14,6 +14,7 @@ Kurallar:
   - Her eylemin sonuç anahtarları, playbook'taki SSHPOCKET_RESULT satırında yazılır.
   - Uygulama okumaları (docker_durum, <uyg>_durum): salt okunur, yalnız kendi uygulamasının anahtarları; playbook sonuç satırı beyan edilenle birebir aynı.
   - Kart özeti ve ayar state'i var olan bir eylemin beyan ettiği anahtarı okur; uygulama kartları kendi okumasına bağlıdır.
+  - Kart sırrı yalnız mariadb, redis, pihole; yol paketin parolayı yazdığı dosyadır (/etc/kurulum/ana'ya göre).
   - Pi-hole: 53 ve arayüz yalnız yerel adrese; DHCP/NTP kapalı; parola yalnız secret dosyasında; pihole_ip bilgi öğesidir.
   - Her uygulamanın <uyg>_kaldir_onizle (salt okunur) ve <uyg>_kaldir (yıkıcı değil, e/h, önizleme ön koşul) eylemi vardır; apply_via'da geçmez.
   - Redis Insight ağa açılamaz: erişim yalnız ic | sunucu, compose yalnız 127.0.0.1'e yayınlar.
@@ -281,6 +282,28 @@ if "'agdan': k_pihole_ag.adres}" not in read("roles/pihole/tasks/onkosul.yml") o
 ip_ogesi = [i for k in comp.get("setting_cards", []) if k["id"] == "pihole" for i in k["summary"]["items"] if i["key"] == "pihole_ip"]
 if len(ip_ogesi) != 1 or "ok" in ip_ogesi[0]:
     err("kart pihole: pihole_ip bilgi öğesi olmalı (beklentisiz): rezervasyonlu DHCP kirası yanlış alarm verir")
+
+# kart sırrı (KeyLab "Parolayı kopyala"): yalnız bu üç kart; yol, paketin parolayı gerçekten yazdığı dosya olmalı. Değer pakette yoktur.
+ANA = "/etc/kurulum/ana"
+gizli_ad = {u: m.group(1) for u in ("mariadb", "redis")
+            for m in [re.search(rf"^  {u}:\n(?:    .*\n)*?    gizli: \[([A-Z_]+)\]", read("roles/ortak/defaults/main.yml"), re.M)] if m}
+beklenen_sir = {u: {"root_file": ANA, "file": f"{u}/.env", "key": ad} for u, ad in gizli_ad.items()}
+beklenen_sir["pihole"] = {"root_file": ANA, "file": "pihole/yonetici-parolasi"}
+sirlar = {c["id"]: c["secret"] for c in comp.get("setting_cards", []) if "secret" in c}
+if sorted(sirlar) != ["mariadb", "pihole", "redis"] or len(beklenen_sir) != 3:
+    err(f"kart sırrı yalnız mariadb, redis ve pihole kartlarında olmalı; bulunan {sorted(sirlar)}")
+for kart, s in sirlar.items():
+    if not 1 <= len(s.get("label", "")) <= 60:
+        err(f"kart {kart}: secret.label 1-60 karakter olmalı")
+    yol = {k: v for k, v in s.items() if k != "label"}
+    if kart in beklenen_sir and yol != beklenen_sir[kart]:
+        err(f"kart {kart}: secret yolu {beklenen_sir[kart]} olmalı (boş 'key' yazılmaz); bulunan {yol}")
+if f"dest: {ANA}\n" not in read("roles/ana_klasor/tasks/kur.yml"):
+    err(f"roles/ana_klasor/tasks/kur.yml {ANA} dosyasını yazmalı (kart sırrının temel klasörü)")
+if 'path: "{{ k_ana }}/{{ k_yz }}/.env"' not in read("roles/env_dosyalari/tasks/gizli.yml"):
+    err("roles/env_dosyalari/tasks/gizli.yml parolayı <ana>/<uygulama>/.env dosyasına yazmalı (kart sırrı)")
+if "hedef='{{ k_ana }}/pihole/yonetici-parolasi'" not in read("roles/pihole/tasks/hazirlik.yml"):
+    err("roles/pihole/tasks/hazirlik.yml parolayı <ana>/pihole/yonetici-parolasi dosyasına yazmalı (kart sırrı)")
 
 # genel özet: yayımlanmış katalog kurulu ve portlar'ı buradan okur
 for k in ["ana_durum", "docker", "kurulu", "portlar", "docker_servis"] + [f"{u}_kurulu" for u in uygulamalar]:

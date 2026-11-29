@@ -1874,7 +1874,7 @@
     {
       "id": "mariadb",
       "label": "MariaDB",
-      "description": "Kurulu MariaDB'in modu, portu, ağ erişimi ve sürümü.",
+      "description": "Kurulu MariaDB'in modu, portu, ağ erişimi ve sürümü. Parola düğmesi yalnız Docker kurulumunda geçerlidir (native'de root parolasızdır, sudo ile girilir).",
       "summary": {
         "action": "mariadb_durum",
         "items": [
@@ -1896,12 +1896,18 @@
             "ok": "hayir"
           }
         ]
+      },
+      "secret": {
+        "label": "MariaDB root parolası (yalnız Docker kurulumu)",
+        "root_file": "/etc/kurulum/ana",
+        "file": "mariadb/.env",
+        "key": "MARIADB_ROOT_PASSWORD"
       }
     },
     {
       "id": "redis",
       "label": "Redis",
-      "description": "Kurulu Redis'in modu, portu, ağ erişimi ve sürümü.",
+      "description": "Kurulu Redis'in modu, portu, ağ erişimi ve sürümü. Parola düğmesi Redis parolasını kopyalar (Docker ve native).",
       "summary": {
         "action": "redis_durum",
         "items": [
@@ -1923,6 +1929,12 @@
             "ok": "hayir"
           }
         ]
+      },
+      "secret": {
+        "label": "Redis parolası",
+        "root_file": "/etc/kurulum/ana",
+        "file": "redis/.env",
+        "key": "REDIS_PASSWORD"
       }
     },
     {
@@ -2013,6 +2025,11 @@
             "label": "Güvenlik duvarı"
           }
         ]
+      },
+      "secret": {
+        "label": "Pi-hole yönetici parolası",
+        "root_file": "/etc/kurulum/ana",
+        "file": "pihole/yonetici-parolasi"
       }
     }
   ],

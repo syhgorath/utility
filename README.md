@@ -114,6 +114,21 @@ Küratörlü sürümler (artan; paket sürümüyle gelir): nginx `1.30.6`, `1.31
 - **Ortak `.env` anahtarları aynı, değerleri moda göre değişir:** `NGINX_HOST`/`_PORT` docker modunda servis adı ve konteyner portu (`nginx`, `80`), native modda `127.0.0.1` ve yayınlanan port (`8080`). Yayınlanan port her iki modda `<YZ>_HOST_PORT`'tur (docker'da erişim `ic` ise bu satır yoktur). Mod değişince tüketicilerin bu değerleri yeniden okuması gerekir.
 - **`kaldir` ortak `<ana>/.env`'deki o yazılımın bağlantı anahtarlarını siler** (`<YZ>_HOST`, `_PORT`, `_HOST_PORT`; sır değil); yeniden `kur` yazar. Gizli `<ana>/<yazılım>/.env` (parola) silinmez: yeniden kur ve mod değişimi aynı parolayı kullanır.
 
+## Parolayı nasıl alırım
+**KeyLab:** kurulu **MariaDB**, **Redis** ve **Pi-hole** kartlarında **Parolayı kopyala** düğmesi (yeni KeyLab gerekir; eski sürümler bu bildirimi tanımaz). KeyLab dosyayı sunucuda `sudo` ile okur ve parolayı yalnız bu bilgisayarın panosuna yazar. Paket parolayı hiçbir çıktıya yazmaz; kartta yalnız dosyanın yeri bildirilir (`setting_cards[].secret`).
+
+**Sunucuda elle** (`<ana>` = `/etc/kurulum/ana` içindeki klasör, varsayılan `/srv/homelab`):
+
+| Uygulama | Komut | Not |
+|---|---|---|
+| Redis | `sudo sed -n 's/^REDIS_PASSWORD=//p' <ana>/redis/.env` | Docker **ve** native (native'de `requirepass` aynı dosyadan yazılır) |
+| MariaDB | `sudo sed -n 's/^MARIADB_ROOT_PASSWORD=//p' <ana>/mariadb/.env` | **Yalnız Docker** kurulumu. Native'de root parolasızdır: `sudo mariadb` |
+| Pi-hole | `sudo cat <ana>/pihole/yonetici-parolasi` | Web arayüzü |
+
+- MariaDB'yi Docker'dan kaldırıp **native** kurarsanız eski `.env` dosyası kalır (veri silinmez) ve düğmenin kopyaladığı parola native kurulumda **çalışmaz**.
+- Parolayı veritabanının içinden değiştirirseniz dosya güncellenmez: kopyalanan eski paroladır.
+- Redis Insight'ın kendi parolası yoktur; Nginx Proxy Manager hesabını arayüzde siz oluşturursunuz.
+
 ## Ağ erişimi, ufw ve linux-hardening
 `kurulum` ufw'ye **yazmaz** (tek sahibi linux-hardening).
 - **Docker'ın yayınladığı port ufw kurallarına TAKILMAZ** (LAB'da Docker 29.1.3 ve 29.10.1 ile doğrulandı: ufw "deny incoming" iken `0.0.0.0` yayınına uzaktan erişildi). `agdan` seçiliyse port ağdaki herkese açıktır; ufw kuralı eklemek kısıtlamaz. `DOCKER-USER` ile kısıtlama denenmedi.
@@ -222,7 +237,7 @@ Lab ağının DNS sunucusu (kimlik `pihole`, yalnız Docker, resmi imaj `pihole/
 - **DHCP ve NTP sunucusu kapalıdır** (DHCP yönlendiricide, saat chrony'de); ek konteyner yetkisi verilmez. `dnsmasq` dinleme modu `ALL`: Docker köprü ağında belge bunu ister; dışa açıklığı tek adresli yayın sınırlar. Docker yayını **ufw'ye takılmaz**. Ortak Docker ağındaki konteynerler de sorgulayabilir.
 - **Sunucunun IP'si:** paket ağ yapılandırmasını **değiştirmez**. Adres DHCP'den geliyorsa önizleme, kurulum ve `pihole_durum` bunu **bilgi** olarak söyler (`pihole_ip=dhcp`). Yönlendiricideki **rezervasyonlu** kira da sunucuda DHCP göründüğü için bu bir uyarı değildir. Adres değişirse Pi-hole eski adrese bağlı kalır: `pihole_onizle` `DEĞİŞECEK` yazar, `pihole_kur` yeni adrese taşır.
 - **Arayüz:** `kurulum_pihole_arayuz` = `agdan` (varsayılan; `http://<yerel-ip>:8081`, düz HTTP) · `ic` (port yok; Nginx Proxy Manager'dan `kurulum-pihole:80`) · `sunucu` (`127.0.0.1`). 80/443 kullanılmaz (proxy'nindir).
-- **Yönetici parolası** sunucuda üretilir, `<ana>/pihole/yonetici-parolasi` dosyasında (0600) durur ve korunur; konteynere docker secret olarak verilir. Okumak için sunucuda: `sudo cat /srv/homelab/pihole/yonetici-parolasi`. Parola değiştirmek için dosyayı silip `pihole_kur` çalıştırmak **yeterli olmayabilir** (denenmedi). Parola ortam değişkeniyle verildiği için arayüzden değiştirilemez.
+- **Yönetici parolası** sunucuda üretilir, `<ana>/pihole/yonetici-parolasi` dosyasında (0600) durur ve korunur; konteynere docker secret olarak verilir. Okumak için KeyLab'da Pi-hole kartındaki **Parolayı kopyala** ya da sunucuda: `sudo cat /srv/homelab/pihole/yonetici-parolasi` ([parolayı nasıl alırım](#parolayı-nasıl-alırım)). Parola değiştirmek için dosyayı silip `pihole_kur` çalıştırmak **yeterli olmayabilir** (denenmedi). Parola ortam değişkeniyle verildiği için arayüzden değiştirilemez.
 - **Yerel adlar:** `kurulum_pihole_alan` (varsayılan `lab.home.arpa`; `yok` = kapalı) altındaki **her ad** `kurulum_pihole_alan_hedef` adresine (`otomatik` = bu sunucu) çözülür (`address=/<alan>/<ip>` ve `local=/<alan>/`: bu alanın sorguları dışarı iletilmez).
 - **Üst DNS:** `kurulum_pihole_ust_dns` (varsayılan `1.1.1.1` ve `9.9.9.9`: sorgularınız bu sağlayıcılara gider).
 - Ayarlar ortam değişkeniyle verildiği için arayüzde **salt okunur** görünür; değiştirmek için paket değişkenlerini kullanın. İlk açılışta engel listesi internetten indirilir.
@@ -271,7 +286,7 @@ Ayrıntı sonuçlar CHANGELOG'dadır. Özet:
 python3.13 -m venv .venv && .venv/bin/pip install --require-hashes --only-binary :all: -r requirements.txt
 python3 -I tools/validate/component_validate.py . --strict --unsigned
 test/run-all.sh
-LAB_CA_FILE=<gerekirse kök sertifika.pem> bats test/e2e/lab-docker.bats test/e2e/lab-native.bats test/e2e/lab-preview.bats test/e2e/lab-apt.bats test/e2e/lab-duvar.bats test/e2e/lab-proxy.bats test/e2e/lab-redisui.bats test/e2e/lab-kaldir.bats test/e2e/lab-pihole.bats   # Colima/Docker gerekir
+LAB_CA_FILE=<gerekirse kök sertifika.pem> bats test/e2e/lab-docker.bats test/e2e/lab-native.bats test/e2e/lab-preview.bats test/e2e/lab-apt.bats test/e2e/lab-duvar.bats test/e2e/lab-proxy.bats test/e2e/lab-redisui.bats test/e2e/lab-kaldir.bats test/e2e/lab-pihole.bats test/e2e/lab-parola.bats   # Colima/Docker gerekir
 ```
 LAB notu: iç içe Docker için `/var/lib/docker` ve `/var/lib/containerd` ayrı volume'dür (yalnızca LAB; gerçek VM'de gerekmez). Ağda TLS'i araya giren bir güvenlik yazılımı varsa kök sertifikası yalnızca LAB konteynerine eklenir (`LAB_CA_FILE`); doğrulama kapatılmaz, paket buna bağımlı değildir.
 Yayın: `scripts/release.sh` / `release-publish.sh` (imza anahtarı ve yayın **kullanıcıdadır**). `release-publish.sh` Release doğrulandıktan sonra imzalı paket indeksini (`syhgorath/sshpocket-index`, `SSHPOCKET_INDEX_DIR`) günceller; normal sürümde `components.lock` PR'ı **gerekmez**. İndeks hatası Release'i geçersiz kılmaz: `index-publish.sh` tek başına yeniden çalıştırılabilir. İndeks deposunda yalnızca yerel commit oluşur, push kullanıcıdadır.
