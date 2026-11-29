@@ -49,6 +49,11 @@
             quiet: true
           when: k_mod == 'docker' and kurulum_islem in ['kur', 'yukselt']
 
+        # kaldırma (önizleme dahil): bağımlı uygulama varsa durur; yoksa neyin gideceğini ve neyin kalacağını yazar
+        - name: Removal guards and summary
+          ansible.builtin.include_tasks: kaldir_ozet.yml
+          when: kurulum_islem == 'kaldir'
+
         # Redis Insight yalnız bu paketin kurduğu docker Redis'e bağlanır
         - name: Redis Insight needs the managed docker Redis
           ansible.builtin.include_role:

@@ -14,6 +14,7 @@ Kurallar:
   - Her eylemin sonuç anahtarları, playbook'taki SSHPOCKET_RESULT satırında yazılır.
   - Uygulama okumaları (docker_durum, <uyg>_durum): salt okunur, yalnız kendi uygulamasının anahtarları; playbook sonuç satırı beyan edilenle birebir aynı.
   - Kart özeti ve ayar state'i var olan bir eylemin beyan ettiği anahtarı okur; uygulama kartları kendi okumasına bağlıdır.
+  - Her uygulamanın <uyg>_kaldir_onizle (salt okunur) ve <uyg>_kaldir (yıkıcı değil, e/h, önizleme ön koşul) eylemi vardır; apply_via'da geçmez.
   - Redis Insight ağa açılamaz: erişim yalnız ic | sunucu, compose yalnız 127.0.0.1'e yayınlar.
   - proxy ve redisui yalnız kendi anahtarlarını bildirir ve kurulu/portlar listelerine girmez (kurulum_ozet_disi).
   - Port sahibi uygulamaların kartı <uyg>_duvar'ı beklentisiz, <uyg>_duvar_engel'i ok=hayir ile gösterir.
@@ -229,6 +230,37 @@ if ri.get("values") != ["ic", "sunucu"] or ri.get("default") != "ic" or "kurulum
 ri_sablon = [s.strip() for s in read("roles/redisui/templates/compose.yml.j2").splitlines() if re.search(r':5540"\s*$', s) and s.strip().startswith('- "')]
 if ri_sablon != ['- "127.0.0.1:{{ k_port }}:5540"']:
     err(f"Redis Insight compose yalnız 127.0.0.1'e yayınlayabilir; bulunan: {ri_sablon}")
+
+# uygulama başına kaldırma: KeyLab kartta <kartId>_kaldir düğmesini bu adlardan gösterir. Docker tabanı için kaldırma YOKTUR.
+uygulanan = {a for s in comp.get("settings", []) for a in s.get("apply_via", [])}
+for ad in ("docker_kaldir", "docker_kaldir_onizle"):
+    if ad in actions:
+        err(f"eylem {ad}: Docker tabanı için kaldırma eklenmez")
+for uyg in yazilimlar:
+    on, ka = f"{uyg}_kaldir_onizle", f"{uyg}_kaldir"
+    o, k = actions.get(on), actions.get(ka)
+    if o is None or k is None:
+        err(f"uygulama {uyg}: {on} ve {ka} eylemleri olmalı")
+        continue
+    if o.get("effects") != [] or o.get("confirm") != "none" or o.get("cmd") != f"ansible-playbook playbooks/{on}.yml --check --diff":
+        err(f"eylem {on}: salt okunur olmalı (effects [], confirm none, --check --diff)")
+    if (k.get("effects") != ["changes-config"] or k.get("confirm") != "yes-no" or k.get("requires") != [on]
+            or k.get("cmd") != f"ansible-playbook playbooks/{ka}.yml"):
+        err(f"eylem {ka}: effects ['changes-config'] (yıkıcı değil), confirm yes-no, requires ['{on}'] olmalı")
+    for ad in (on, ka):
+        if ad in uygulanan:
+            err(f"eylem {ad}: hiçbir ayarın apply_via listesinde olamaz (KeyLab onayı düğmeyle verilmiş sayar)")
+        if not (ROOT / f"playbooks/{ad}.yml").is_file():
+            err(f"playbooks/{ad}.yml yok")
+            continue
+        beklenen = ["yazilim", "kuruluydu", "mod", "surum", "degisen"]
+        if keys_of(ad) != beklenen or sonuc_anahtarlari(ad) != beklenen:
+            err(f"eylem {ad}: manifest ve playbook sonuç satırı {beklenen} olmalı; gelen {keys_of(ad)} / {sonuc_anahtarlari(ad)}")
+        pb = read(f"playbooks/{ad}.yml")
+        if re.findall(r"^    k_sabit_yz:\s*(\S+)\s*$", pb, re.M) != [uyg] or re.findall(r"^    kurulum_islem:\s*(\S+)\s*$", pb, re.M) != ["kaldir"]:
+            err(f"playbooks/{ad}.yml yalnız {uyg} uygulamasını kaldırmalı (k_sabit_yz: {uyg}, kurulum_islem: kaldir)")
+if not re.search(r"^    gerektirir: \[redis\]", read("roles/ortak/defaults/main.yml"), re.M) or "kaldir_ozet.yml" not in read("roles/ortak/tasks/akis.yml"):
+    err("Redis Insight'ın Redis bağımlılığı (gerektirir: [redis]) ve kaldırma engeli (kaldir_ozet.yml) olmalı")
 
 # genel özet: yayımlanmış katalog kurulu ve portlar'ı buradan okur
 for k in ["ana_durum", "docker", "kurulu", "portlar", "docker_servis"] + [f"{u}_kurulu" for u in uygulamalar]:

@@ -37,6 +37,8 @@ Kurulum merkezi (eski `kurulum`; **eylem adları değişti**: sonuç öneki `uti
 | `kur` | `installs-package`, `changes-config` | `yes-no`, `kurulum_onizle` ön koşul | Seçili yazılımı kurar. İkinci çalıştırma `changed=0`. **Sürümü sessizce değiştirmez** |
 | `yukselt` | + `destructive` | `type-server-name`, `kurulum_onizle` ön koşul | Yalnızca **docker** modunda, daha **yeni** sürüme; önce döküm/yedek. **Geri düşürme yok** |
 | `kaldir` | `changes-config` | `yes-no`, `kurulum_onizle` ön koşul | Servisi durdurur/kaldırır; **veriye dokunmaz** |
+| `<uyg>_kaldir_onizle` (`nginx`, `mariadb`, `redis`, `proxy`, `redisui`) | salt okunur (`--check --diff`) | – | O uygulamada neyin kaldırılacağını ve neyin **kalacağını** yazar: `yazilim=… kuruluydu=evet\|hayir mod=… surum=… degisen=<N>` |
+| `<uyg>_kaldir` | `changes-config` | `yes-no`, `<uyg>_kaldir_onizle` ön koşul | Yalnız o uygulamayı kaldırır (`kurulum_yazilim` etkisiz); **veri, `.env`, sertifika ve anahtar kalır** ([kaldırma](#yükseltme-kaldırma-ve-geri-alma-kapsamı-dürüstçe)). Docker tabanı için yoktur |
 | `nginx_onizle` | salt okunur (`--check --diff`) | – | `kurulum_onizle`'nin nginx'e **sabitlenmiş** hali (`kurulum_yazilim` etkisiz) |
 | `nginx_kur` | `installs-package`, `changes-config` | `yes-no`, `nginx_onizle` ön koşul | nginx'i kurar ya da port/erişimi uygular. Kurulu nginx'in **modu korunur** (`kurulum_mod` yalnız yeni kurulumda); sürüm değiştirmez |
 | `nginx_yukselt` | + `destructive` | `type-server-name`, `nginx_onizle` ön koşul | Docker modunda kurulu nginx'i daha yeni sürüme yükseltir |
@@ -176,7 +178,7 @@ Kural: ad `kurulum-<uygulama>`, port konteyner portu (nginx 80). **Native** kuru
 ### Sürüm, yükseltme, kaldırma
 - Sabit etiket `jc21/nginx-proxy-manager:2.17.1` (varsayılan; 2026-11-19 yayını, güvenlik düzeltmeleri içeren 2.17.0'ın üstüne bir hata düzeltmesi). `2.17.0` yükseltme yolu için listededir. 2.16.0 ve öncesi listede **yoktur** (2.17.0'daki güvenlik düzeltmelerini içermez).
 - `proxy_yukselt` konteyneri durdurup `data/` ve `letsencrypt/` kopyasını `<ana>/proxy/yedek/<tarih>/` altına alır (0700), yeni imajı çeker ve başlatır. Geri düşürme yoktur. Yükseltme sırasında yönlendirilen siteler kesilir.
-- Kaldırma: `kurulum_yazilim=proxy` ile `kaldir`. Konteyner gider; hesap, yönlendirmeler ve sertifikalar kalır, yeniden kurunca geri gelir.
+- Kaldırma: `proxy_kaldir` (ya da `kurulum_yazilim=proxy` ile `kaldir`). Konteyner gider; hesap, yönlendirmeler ve sertifikalar kalır, yeniden kurunca geri gelir.
 - NPM açılışta internetten IP aralığı listeleri ve gerektiğinde certbot eklentileri indirir; sunucunun giden bağlantısı kapalıysa davranış **denenmedi**.
 
 ## Redis Insight
@@ -184,7 +186,7 @@ Redis'in resmi web arayüzü (kimlik `redisui`). **Lisansı SSPL v1'dir** (OSI o
 
 > **Arayüzün KENDİ GİRİŞİ YOKTUR.** Ekrana ulaşan herkes Redis verisini okuyup değiştirebilir. Bu yüzden ağa açma seçeneği yoktur. **Ortak Docker ağındaki her konteyner** (proxy dahil, diğer uygulamalarınız da) `kurulum-redisui:5540` adresine girişsiz ulaşır.
 
-- **Gerek:** bu paketin **Docker modunda** kurduğu Redis (`redis_kur`, `kurulum_redis_mod=docker`). Redis yoksa ya da native ise hiçbir şey değiştirilmeden durulur. Redis'i kaldırırsanız arayüz çalışmaya devam eder ama bağlanamaz.
+- **Gerek:** bu paketin **Docker modunda** kurduğu Redis (`redis_kur`, `kurulum_redis_mod=docker`). Redis yoksa ya da native ise hiçbir şey değiştirilmeden durulur. Arayüz kuruluyken Redis **kaldırılamaz** (`redis_kaldir` ve `kaldir` durur; önce `redisui_kaldir`).
 - **Erişim:** `kurulum_redisui_erisim` = `ic` (varsayılan; sunucuda port yayınlanmaz) ya da `sunucu` (`127.0.0.1:5540`; `ssh -L 5540:127.0.0.1:5540 <kullanıcı>@<sunucu>`, sonra `http://127.0.0.1:5540`).
 - **Bağlantı:** `RI_REDIS_HOST=kurulum-redis`, port 6379; parola sunucuda `<ana>/redis/.env`'den `<ana>/redisui/.env`'e (0600) kopyalanır. Redis parolasını değiştirirseniz `redisui_kur` yeniden kopyalar ve konteyneri yeniden yaratır. Tanımlı bağlantı **koşulları onayladıktan sonra** listede görünür (kaynak kodu 3.10.2; LAB'da onay verilmediği için **doğrulanmadı**).
 - **Şifreleme anahtarı:** `RI_ENCRYPTION_KEY` sunucuda üretilir, `<ana>/redisui/.env`'de 0600 durur; yükseltmede ve yeniden kurulumda korunur. Anahtar kaybolursa arayüzün sakladığı veriler okunamaz. Onay ekranındaki şifreleme seçeneğinin davranışı **doğrulanmadı**.
@@ -200,11 +202,12 @@ Redis'in resmi web arayüzü (kimlik `redisui`). **Lisansı SSPL v1'dir** (OSI o
 ### Sürüm, yükseltme, kaldırma
 - Sabit etiket `redis/redisinsight:3.10.2` (varsayılan; 2026-11-24 hata düzeltme yayını). `3.10.1` yükseltme yolu için listededir; ikisi de 3.10.0'daki güvenlik güncellemesini içerir. amd64 ve arm64 imajı vardır.
 - `redisui_yukselt` konteyneri durdurup `data/` ve `.env` kopyasını `<ana>/redisui/yedek/<tarih>/` altına alır (0700). Geri düşürme yoktur.
-- Kaldırma: `kurulum_yazilim=redisui` ile `kaldir`. Konteyner gider; veri ve anahtar kalır. Redis'e dokunulmaz.
+- Kaldırma: `redisui_kaldir` (ya da `kurulum_yazilim=redisui` ile `kaldir`). Konteyner gider; veri ve anahtar kalır. Redis'e dokunulmaz.
 
 ## Yükseltme, kaldırma ve geri alma kapsamı (dürüstçe)
 - **Yükseltme (`yukselt`)** yalnızca docker modunda ve daha yeni sürüme: önce döküm/yedek (`<ana>/<yazılım>/yedek/<tarih>/`, dizin 0700, dosya 0600; MariaDB `mariadb-dump --all-databases`, Redis `SAVE` + veri kopyası, nginx web kökü ve compose.yml), sonra yeni imaj çekilir, sonra compose güncellenir. **Geri düşürme yoktur**; eski sürüme dönmek için yedeği kendiniz geri yüklersiniz (bu paket geri yüklemeyi yapmaz). **Native sürüm yükseltme v0.1'de yok** (apt'i kendiniz yönetin).
-- **Kaldır (`kaldir`)** veriye dokunmaz: docker modunda `compose down` (`-v` yok); veri klasörü, `.env` (parola) ve `compose.yml` kalır. Native'de servis durur/devre dışı kalır, paket `apt remove` ile çıkar (**purge yok**), yapılandırma ve veri kalır. Kaldırılan yazılım işarette `kaldirilan` altında kalır; yeniden `kur` aynı veriyi ve aynı parolayı kullanır. Docker taban kaldırma v0.1'de yok.
+- **Kaldır (`<uyg>_kaldir` ya da `kaldir`)** veriye dokunmaz: docker modunda `compose down` (`-v` yok); veri klasörü, `.env` (parola) ve `compose.yml` kalır. Native'de servis durur/devre dışı kalır, paket `apt remove` ile çıkar (**purge yok**), yapılandırma ve veri kalır. Kaldırılan yazılım işarette `kaldirilan` altında kalır; yeniden `kur` aynı veriyi ve aynı parolayı kullanır. Veriyi silmek sizin elinizdedir. Docker taban kaldırma v0.1'de yok.
+- **Uygulama başına kaldırma** (`nginx`, `mariadb`, `redis`, `proxy`, `redisui`): önce `<uyg>_kaldir_onizle` neyin gideceğini ve kalacağını yazar, sonra `<uyg>_kaldir` (e/h onaylı). `kurulum_yazilim` ve mod seçimi etkisizdir, kurulu mod esas alınır; uygulama kurulu değilse hiçbir şey değiştirilmez. **Redis Insight kuruluyken Redis kaldırılamaz** (`redis_kaldir`, önizlemesi ve genel `kaldir` durur; önce `redisui_kaldir`). Proxy'ye teknik bağımlılık yoktur, engel konmaz: önizleme yönlendirilen sitelerin erişilemez olacağını yazar.
 - **Geri almaz:** kurulan Docker/apt paketlerini, çekilmiş imajları, oluşturulan `kurulum` Docker ağını. Zamanlayıcılı geri alma güvenlik ağı yoktur (ssh/ufw/PAM'a dokunulmaz, erişimi kesmez).
 
 ## Neyin denendiği
@@ -219,6 +222,7 @@ Ayrıntı sonuçlar CHANGELOG'dadır. Özet:
 | Gerçek VM: V04 (indeks toparlama) ve V05 (saat sapması uyarısı) düzeltmeleri — LAB'da sınandı (faketime), VM'de **denenmedi** | **denenmedi** |
 | Gerçek VM: hardening'li iki sıralı tur, native Redis'te yeni parola üretimi, düzeltilmiş native Redis `preview`, sshpocket menüsü | **denenmedi** |
 | LAB: `lab-redisui.bats` (Redis Insight: docker Redis ön koşulu, erişim, parola/anahtar gizliliği, yükseltme) | 15/15. Koşullar **kabul edilmedi**: onaydan sonraki arayüz, tanımlı bağlantının görünmesi ve NPM üzerinden erişim **denenmedi**; gerçek VM **denenmedi** |
+| LAB: `lab-kaldir.bats` (uygulama başına kaldırma: yalnız kendi uygulaması, veri ve gizli değerler kalır, Redis bağımlılık engeli) | 11/11. Yalnız LAB konteyneri; gerçek VM ve KeyLab düğmesi **denenmedi** |
 | Debian 13 (konteyner dahil); `kurulum_docker_kaynak=dagitim` | **denenmedi** (yalnızca Debian deposunun varlığı `apt -s` ile görüldü). Profil `planned` kalır; v0.1.0 yalnızca Ubuntu 26.04 içindir |
 | amd64 (LAB arm64) | **denenmedi** |
 
@@ -227,7 +231,7 @@ Ayrıntı sonuçlar CHANGELOG'dadır. Özet:
 python3.13 -m venv .venv && .venv/bin/pip install --require-hashes --only-binary :all: -r requirements.txt
 python3 -I tools/validate/component_validate.py . --strict --unsigned
 test/run-all.sh
-LAB_CA_FILE=<gerekirse kök sertifika.pem> bats test/e2e/lab-docker.bats test/e2e/lab-native.bats test/e2e/lab-preview.bats test/e2e/lab-apt.bats test/e2e/lab-duvar.bats test/e2e/lab-proxy.bats test/e2e/lab-redisui.bats   # Colima/Docker gerekir
+LAB_CA_FILE=<gerekirse kök sertifika.pem> bats test/e2e/lab-docker.bats test/e2e/lab-native.bats test/e2e/lab-preview.bats test/e2e/lab-apt.bats test/e2e/lab-duvar.bats test/e2e/lab-proxy.bats test/e2e/lab-redisui.bats test/e2e/lab-kaldir.bats   # Colima/Docker gerekir
 ```
 LAB notu: iç içe Docker için `/var/lib/docker` ve `/var/lib/containerd` ayrı volume'dür (yalnızca LAB; gerçek VM'de gerekmez). Ağda TLS'i araya giren bir güvenlik yazılımı varsa kök sertifikası yalnızca LAB konteynerine eklenir (`LAB_CA_FILE`); doğrulama kapatılmaz, paket buna bağımlı değildir.
 Yayın: `scripts/release.sh` / `release-publish.sh` (imza anahtarı ve yayın **kullanıcıdadır**). `release-publish.sh` Release doğrulandıktan sonra imzalı paket indeksini (`syhgorath/sshpocket-index`, `SSHPOCKET_INDEX_DIR`) günceller; normal sürümde `components.lock` PR'ı **gerekmez**. İndeks hatası Release'i geçersiz kılmaz: `index-publish.sh` tek başına yeniden çalıştırılabilir. İndeks deposunda yalnızca yerel commit oluşur, push kullanıcıdadır.

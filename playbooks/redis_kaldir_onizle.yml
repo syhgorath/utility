@@ -1,0 +1,23 @@
+# Salt okunur (--check --diff): redis_kaldir'in ne yapacağını gösterir. Hedef sabittir (Redis): kurulum_yazilim etkisizdir.
+# Sonuç satırı: SSHPOCKET_RESULT utility.redis_kaldir_onizle yazilim=redis kuruluydu=evet|hayir mod=native|docker|yok surum=<sürüm>|yok degisen=<N>
+- name: redis removal preview
+  hosts: utility
+  gather_facts: true
+  gather_subset: [min, date_time]
+  become: true
+  vars_files:
+    - ../roles/ortak/defaults/main.yml
+  vars:
+    k_sabit_yz: redis
+    kurulum_islem: kaldir
+  tasks:
+    - name: Flow
+      ansible.builtin.include_role: {name: ortak, tasks_from: akis}
+    - name: Result line
+      ansible.builtin.debug:
+        msg: >-
+          SSHPOCKET_RESULT utility.redis_kaldir_onizle yazilim={{ k_yz }}
+          kuruluydu={{ 'evet' if k_kurulu | bool else 'hayir' }}
+          mod={{ k_kayit_eski.mod | default('yok') }}
+          surum={{ k_kayit_eski.surum | default('yok') | string | regex_replace('[^A-Za-z0-9_.:+-]', '_') | truncate(64, True, '') }}
+          degisen={{ k_degisen | default(0) }}
