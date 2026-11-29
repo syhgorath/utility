@@ -1,0 +1,32 @@
+# Yükseltme öncesi: ayarlar ve listeler (/etc/pihole) ile parola dosyası. Veritabanı yazılırken kopyalanmasın diye Pi-hole kopya boyunca durdurulur
+# (bu sırada ağın ad çözümü DURUR); kopya başarısız olsa da yeniden başlatılır ve imaj çekilmeden önce DNS geri gelir. Yedek dizini 0700 root.
+- name: Copy data while Pi-hole is stopped
+  when: not ansible_check_mode
+  block:
+    - name: Stop Pi-hole for a consistent copy
+      ansible.builtin.command: docker compose --progress quiet -p kurulum-pihole -f {{ k_ana }}/pihole/compose.yml stop
+      changed_when: true
+
+    - name: Copy data, the password file and the compose file
+      ansible.builtin.shell: |
+        set -eu
+        umask 077
+        cp -a '{{ k_ana }}/pihole/data' '{{ k_yedek }}/data'
+        cp -p '{{ k_ana }}/pihole/yonetici-parolasi' '{{ k_yedek }}/yonetici-parolasi'
+        cp -p '{{ k_ana }}/pihole/compose.yml' '{{ k_yedek }}/compose.yml'
+      args:
+        executable: /bin/bash
+      changed_when: true
+  always:
+    - name: Start Pi-hole again
+      ansible.builtin.command: docker compose --progress quiet -p kurulum-pihole -f {{ k_ana }}/pihole/compose.yml start
+      changed_when: true
+
+    # yeni imaj bu adımdan sonra çekilir: sunucu DNS olarak bu Pi-hole'u kullanıyorsa çözümleme geri gelmiş olmalı
+    - name: Wait until Pi-hole answers again
+      ansible.builtin.command: docker inspect -f '{% raw %}{{.State.Health.Status}}{% endraw %}' kurulum-pihole
+      register: kurulum_pihole_geri
+      until: kurulum_pihole_geri.stdout == 'healthy'
+      retries: 60
+      delay: 3
+      changed_when: false

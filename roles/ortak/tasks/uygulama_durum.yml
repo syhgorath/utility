@@ -14,6 +14,7 @@
       redis: { cport: 6379, servis: redis-server, surec: redis-server, paket: redis-server, dosya: /etc/redis/redis.conf, desen: 's/^port[[:space:]][[:space:]]*\([0-9][0-9]*\).*/\1/p' }
       proxy: { cport: 80 }   # yalnız docker
       redisui: { cport: 5540 }   # yalnız docker
+      pihole: { cport: 80 }   # yalnız docker; cport web arayüzü, DNS ayrıca okunur
 
 - name: Defaults for an unmanaged application
   ansible.builtin.set_fact:
@@ -75,6 +76,46 @@
       {{ k_st | combine({'redisui': k_st.redisui | combine({
            'hedef': ('kurulum-redisui:5540' if k_st.redisui.kurulu in ['evet', 'durmus']
                      else ('yok' if k_st.redisui.kurulu == 'hayir' else 'unknown'))})}) }}
+
+# Pi-hole: DNS yayını, yerel alan ve üst çözümleyiciler konteynerin yayınından ve ortam ayarlarından (parola ortamda DEĞİL), adres bayrağı sunucudan.
+- name: Read the Pi-hole container settings
+  when: k_d_yz == 'pihole' and k_d_mod == 'docker'
+  ansible.builtin.command: docker inspect -f '{% raw %}{{json .Config.Env}}{% endraw %}' kurulum-pihole
+  register: kurulum_pihole_ortam
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Read the Pi-hole address state
+  when: k_d_yz == 'pihole' and k_d_mod == 'docker'
+  ansible.builtin.include_tasks: "{{ playbook_dir }}/../roles/pihole/tasks/ag_oku.yml"
+  vars:
+    k_pihole_bagli: "{{ k_isaret.yazilimlar.pihole.dns | default('') }}"
+
+- name: Evaluate Pi-hole
+  when: k_d_yz == 'pihole'
+  ansible.builtin.set_fact:
+    k_st: >-
+      {{ k_st | combine({'pihole': k_st.pihole | combine({
+           'dns': ('yok' if k_ph_yok else (k_ph_bag53[0].HostIp ~ ':53' if k_ph_bag53 | length > 0 else 'unknown')),
+           'adres': ('yok' if k_ph_yok else ('kurulum-pihole:80' if k_st.pihole.erisim == 'ic'
+                     else (k_ph_web[0].HostIp ~ ':' ~ k_ph_web[0].HostPort if k_ph_web | length > 0 else 'unknown'))),
+           'alan': ('yok' if k_ph_yok else ('unknown' if k_ph_env is none else (k_ph_alan[0][0] if k_ph_alan | length > 0 else 'yok'))),
+           'hedef': ('yok' if k_ph_yok else ('unknown' if k_ph_env is none else (k_ph_alan[0][1] if k_ph_alan | length > 0 else 'yok'))),
+           'ust_dns': ('yok' if k_ph_yok else ('unknown' if k_ph_env is none
+                       else (k_ph_env.get('FTLCONF_dns_upstreams', '').split(';') | select | join('+') or 'yok'))),
+           'ip': ('yok' if k_ph_yok else k_pihole_ag.dhcp)})}) }}
+  vars:
+    k_ph_yok: "{{ k_st.pihole.kurulu == 'hayir' }}"
+    k_ph_calisiyor: "{{ k_d_mod == 'docker' and kurulum_d_kutu.rc == 0 and kurulum_d_kutu.stdout.startswith('running|') }}"
+    k_ph_yayin: "{{ ((kurulum_d_kutu.stdout.split('|')[2] | from_json) or {}) if k_ph_calisiyor | bool else {} }}"
+    k_ph_bag53: "{{ k_ph_yayin.get('53/udp', []) or [] }}"
+    k_ph_web: "{{ k_ph_yayin.get('80/tcp', []) or [] }}"
+    k_ph_env: >-
+      {{ dict((kurulum_pihole_ortam.stdout | from_json) | map('regex_replace', '=.*$', '')
+              | zip((kurulum_pihole_ortam.stdout | from_json) | map('regex_replace', '^[^=]*=', '')))
+         if k_d_mod == 'docker' and kurulum_pihole_ortam.rc | default(1) == 0 else none }}
+    k_ph_alan: "{{ (k_ph_env.get('FTLCONF_misc_dnsmasq_lines', '') | regex_findall('address=/([^/;]+)/([0-9.]+)')) if k_ph_env is not none else [] }}"
 
 # nginx'te kullanıcının başka siteleri olabilir: yönetilen port sitedeki listen satırıdır. mariadb/redis'te süreç tek portta dinliyorsa gerçek port odur.
 - name: Read the native service, package and listeners

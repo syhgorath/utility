@@ -1,0 +1,27 @@
+# Yönetici parolası SUNUCUDA üretilir ve 0600 dosyada durur (yalnız yoksa; yükseltme ve yeniden kurulumda korunur). Değer Ansible'a döndürülmez,
+# compose dosyasına, ortam değişkenine ve günlüğe yazılmaz: konteynere docker secret dosyası olarak verilir. Dosya olmazsa Pi-hole rastgele parola
+# üretip GÜNLÜĞE yazar; bu yüzden konteynerden önce oluşturulur. --check'te yazmaz.
+- name: Create the administrator password file when missing
+  ansible.builtin.shell: |
+    set -eu
+    umask 077
+    hedef='{{ k_ana }}/pihole/yonetici-parolasi'
+    if [ -s "$hedef" ]; then echo ayni; exit 0; fi
+    if [ "$KURU" = 1 ]; then echo yazilacak; exit 0; fi
+    deger=$(head -c 96 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 32)
+    [ "$(printf '%s' "$deger" | wc -c)" -eq 32 ] || { echo "parola uretilemedi" >&2; exit 1; }
+    printf '%s' "$deger" > "$hedef.yeni"
+    chmod 600 "$hedef.yeni"
+    mv "$hedef.yeni" "$hedef"
+    echo yazildi
+  args:
+    executable: /bin/bash
+  environment:
+    KURU: "{{ '1' if ansible_check_mode else '0' }}"
+  register: kd_env_ek
+  changed_when: kd_env_ek.stdout | default('') in ['yazildi', 'yazilacak']
+  check_mode: false
+
+- name: Count the generated secret
+  ansible.builtin.set_fact:
+    k_gizli_uretilen: "{{ ['yonetici-parolasi'] if kd_env_ek.stdout | default('') == 'yazildi' else [] }}"

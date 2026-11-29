@@ -47,7 +47,7 @@
 - name: Validate variable shapes
   ansible.builtin.assert:
     that:
-      - kurulum_yazilim in ['docker', 'nginx', 'mariadb', 'redis', 'proxy', 'redisui']
+      - kurulum_yazilim in ['docker', 'nginx', 'mariadb', 'redis', 'proxy', 'redisui', 'pihole']
       - kurulum_mod in ['native', 'docker']
       - kurulum_docker_kaynak in ['resmi', 'dagitim']
       - kurulum_dis_erisim | bool in [true, false]
@@ -68,11 +68,35 @@
       - kurulum_proxy_yonetim in ['otomatik', 'agdan', 'sunucu']
       - kurulum_redisui_surum in kurulum_katalog.redisui.surumler
       - kurulum_redisui_erisim in ['ic', 'sunucu']
+      - kurulum_pihole_surum in kurulum_katalog.pihole.surumler
     fail_msg: >-
-      kurulum: değişken biçimi geçersiz. kurulum_yazilim: docker|nginx|mariadb|redis|proxy|redisui; kurulum_redisui_erisim: ic|sunucu (ağa açılamaz); kurulum_proxy_yonetim: otomatik|agdan|sunucu; kurulum_mod: native|docker; portlar 1-65535;
+      kurulum: değişken biçimi geçersiz. kurulum_yazilim: docker|nginx|mariadb|redis|proxy|redisui|pihole; kurulum_redisui_erisim: ic|sunucu (ağa açılamaz); kurulum_proxy_yonetim: otomatik|agdan|sunucu; kurulum_mod: native|docker; portlar 1-65535;
       sürümler küratörlü listeden (nginx {{ kurulum_katalog.nginx.surumler | join(', ') }}; mariadb {{ kurulum_katalog.mariadb.surumler | join(', ') }};
-      redis {{ kurulum_katalog.redis.surumler | join(', ') }}; proxy {{ kurulum_katalog.proxy.surumler | join(', ') }}; redisui {{ kurulum_katalog.redisui.surumler | join(', ') }}).
+      redis {{ kurulum_katalog.redis.surumler | join(', ') }}; proxy {{ kurulum_katalog.proxy.surumler | join(', ') }}; redisui {{ kurulum_katalog.redisui.surumler | join(', ') }}; pihole {{ kurulum_katalog.pihole.surumler | join(', ') }}).
     quiet: true
+
+# Pi-hole değerleri compose ortam değişkenlerine ve dnsmasq satırına gider: biçim dar tutulur (satır sonu, ';', '/', boşluk giremez)
+- name: Validate the Pi-hole variables
+  ansible.builtin.assert:
+    that:
+      - kurulum_pihole_arayuz in ['agdan', 'ic', 'sunucu']
+      - kurulum_pihole_arayuz_port | string is match('^[0-9]{1,5}$')
+      - kurulum_pihole_arayuz_port | int >= 1 and kurulum_pihole_arayuz_port | int <= 65535
+      - kurulum_pihole_arayuz_port | int not in [53, 80, 443]
+      - kurulum_pihole_alan is string and kurulum_pihole_alan | length <= 64
+      - kurulum_pihole_alan == '' or kurulum_pihole_alan is match('^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?([.][a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*\\Z')
+      - kurulum_pihole_alan_hedef == 'otomatik' or kurulum_pihole_alan_hedef is match('^' ~ k_ipv4 ~ '\\Z')
+      - kurulum_pihole_ust_dns is sequence and kurulum_pihole_ust_dns is not string
+      - kurulum_pihole_ust_dns | length >= 1 and kurulum_pihole_ust_dns | length <= 4
+      - kurulum_pihole_ust_dns | reject('match', '^(' ~ k_ipv4 ~ '|[0-9a-fA-F]*:[0-9a-fA-F]*:[0-9a-fA-F:]*)(#[0-9]{1,5})?\\Z') | list | length == 0
+      - kurulum_pihole_ust_dns | join('+') | length <= 64
+    fail_msg: >-
+      kurulum: Pi-hole değişkeni geçersiz. kurulum_pihole_arayuz: agdan|ic|sunucu; kurulum_pihole_arayuz_port 1-65535 (53, 80, 443 olamaz);
+      kurulum_pihole_alan küçük harfli alan adı (ör. lab.home.arpa), boş ya da yok = kapalı; kurulum_pihole_alan_hedef otomatik ya da IPv4 adresi;
+      kurulum_pihole_ust_dns 1-4 IP adresi (isteğe bağlı #port), '+' ile birleşince en çok 64 karakter. Hiçbir şey değiştirilmedi.
+    quiet: true
+  vars:
+    k_ipv4: '((25[0-5]|2[0-4][0-9]|1?[0-9]?[0-9])[.]){3}(25[0-5]|2[0-4][0-9]|1?[0-9]?[0-9])'
 
 - name: Validate the docker network name
   ansible.builtin.assert:

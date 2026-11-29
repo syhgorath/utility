@@ -1,0 +1,16 @@
+# Sunucunun ağ durumu (SALT OKUNUR; --check'te de çalışır). Girdi: k_pihole_bagli (boş olabilir). Sonuç: k_pihole_ag (files/pihole_ag.py).
+- name: Read the server network state for Pi-hole
+  ansible.builtin.command:
+    argv: ["{{ ansible_facts.python.executable }}", -I, "-", "{{ {'bagli': k_pihole_bagli | default('')} | to_json }}"]
+    stdin: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/../roles/pihole/files/pihole_ag.py') }}"
+  register: kurulum_pihole_ag_ham
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+# betik koşamazsa "okunamadı" sayılır: kurulum durur, okuma unknown der
+- name: Evaluate the network state
+  ansible.builtin.set_fact:
+    k_pihole_ag: >-
+      {{ (kurulum_pihole_ag_ham.stdout | from_json) if kurulum_pihole_ag_ham.rc == 0 and kurulum_pihole_ag_ham.stdout | default('') | trim != ''
+         else {'hata': 'ağ okuması çalışmadı', 'adres': none, 'genel': none, 'dhcp': 'unknown', 'dolu53': none} }}

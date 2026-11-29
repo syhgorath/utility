@@ -2,7 +2,7 @@
 
 [sshpocket](https://github.com/syhgorath/sshpocket) paketi (kimlik `utility`; repo adı şimdilik `kurulum`): iki iş bir arada.
 1. **Sunucu ayarları:** saat dilimi, sistem dili (`LANG`) ve **NTP** (chrony) menüden, önizleyerek, yedekleyerek ve onayla. Ayrıntı: [docs/saat-dil-ntp.md](docs/saat-dil-ntp.md) (eski `utility` v0.1.2 belgesi) ve aşağıdaki NTP bölümü.
-2. **Kurulum merkezi:** **Docker taban kurulumu, nginx, MariaDB ve Redis** (her biri **native** ya da **Docker** modunda) ile **[Nginx Proxy Manager](#nginx-proxy-manager)** ve **[Redis Insight](#redis-insight)** (son ikisi yalnız Docker), önizleyerek, sürümü sabitleyerek ve **veriyi silmeden**.
+2. **Kurulum merkezi:** **Docker taban kurulumu, nginx, MariaDB ve Redis** (her biri **native** ya da **Docker** modunda) ile **[Nginx Proxy Manager](#nginx-proxy-manager)**, **[Redis Insight](#redis-insight)** ve **[Pi-hole](#pi-hole)** (son üçü yalnız Docker), önizleyerek, sürümü sabitleyerek ve **veriyi silmeden**.
 
 > **Durum: v0.2.1 (v0.2.0 birleştirme sürümü yayında; 0.2.1 `ntp_durum` kaynak listesini ve `release-publish.sh` düzeltmesini ekler).** Eski `utility` paketi (v0.1.2) bu pakete taşındı. Kimlik `utility` olduğundan sonuç satırı öneki `utility.*` oldu (kurulum eylemleri artık `utility.kur` vb.). **Denenmedi (gerçek VM):** birleştirilmiş paket, `ntp_durum`/`ntp_ayarla`, chrony ile `systemd-timesyncd` birlikte etkinken davranış, `utility/durum` anahtar uyumunun sshpocket tarafında. Kurulum eylemleri için v0.1.0 notları geçerli: LAB tam, gerçek VM turu kısmen ([docs/vm-turu.md](docs/vm-turu.md)); V01–V05 düzeltmeleri ve hardening'li tur gerçek VM'de doğrulanmadı. Utility eylemleri v0.1.2'de Ubuntu 26.04 ve Debian 13.7'de gerçek VM'de denendi ([docs/saat-dil-ntp.md](docs/saat-dil-ntp.md)).
 
@@ -28,22 +28,24 @@ Sunucu ayarları (eski `utility`; eylem adları, anahtarlar ve davranış **değ
 Kurulum merkezi (eski `kurulum`; **eylem adları değişti**: sonuç öneki `utility.*`, `durum`/`preview` kurulum karşılıkları yeniden adlandırıldı):
 | Eylem | Etki | Onay | Ne yapar |
 |---|---|---|---|
-| `kurulum_durum` | salt okunur | – | **Genel özet** (eski `kurulum/durum`): `ana_durum=… docker=… kurulu=… portlar=…`, her uygulama için `<uyg>_kurulu=evet\|durmus\|hayir\|unknown` (`nginx`, `mariadb`, `redis`, `proxy`, `redisui`, `docker`) ve `docker_servis=evet\|durmus\|yok\|unknown`. Mod, port, sürüm ve erişim uygulamanın kendi okumasındadır. `kurulu`/`portlar` için [sonuç satırı sınırı](#sonuç-satırı-sınırı) |
+| `kurulum_durum` | salt okunur | – | **Genel özet** (eski `kurulum/durum`): `ana_durum=… docker=… kurulu=… portlar=…`, her uygulama için `<uyg>_kurulu=evet\|durmus\|hayir\|unknown` (`nginx`, `mariadb`, `redis`, `proxy`, `redisui`, `pihole`, `docker`) ve `docker_servis=evet\|durmus\|yok\|unknown`. Mod, port, sürüm ve erişim uygulamanın kendi okumasındadır. `kurulu`/`portlar` için [sonuç satırı sınırı](#sonuç-satırı-sınırı) |
 | `docker_durum` | salt okunur, **sudo yok** | – | Yalnız Docker tabanı: `docker_kurulu=evet\|durmus\|hayir\|unknown docker_servis=evet\|durmus\|yok\|unknown docker=yok\|resmi\|dagitim\|snap\|diger` (snap/paket dışı Docker'da ilk ikisi `unknown`) |
 | `nginx_durum` / `mariadb_durum` / `redis_durum` | salt okunur | – | Yalnız o uygulama, **sunucudan** okunur: `ana_durum=… <uyg>_kurulu=evet\|durmus\|hayir\|unknown <uyg>_mod=… <uyg>_port=<N>\|ic <uyg>_surum=<etiket>\|dagitim <uyg>_erisim=ic\|sunucu\|agdan` (kurulu değilken `yok`, okunamazsa `unknown`), `<uyg>_duvar=…` ve `<uyg>_duvar_engel=evet\|hayir\|unknown` ([güvenlik duvarı bilgisi](#güvenlik-duvarı-bilgisi)) |
 | `proxy_durum` | salt okunur | – | Yalnız Nginx Proxy Manager: `ana_durum=… proxy_kurulu=… proxy_mod=docker proxy_port=80 proxy_surum=<etiket> proxy_yonetim=agdan\|sunucu proxy_adres=<adres>:81 proxy_duvar=atlanir\|gerekmez` (kurulu değilken `yok`, okunamazsa `unknown`) |
 | `redisui_durum` | salt okunur | – | Yalnız Redis Insight: `ana_durum=… redisui_kurulu=… redisui_mod=docker redisui_port=<N>\|ic redisui_surum=<etiket> redisui_erisim=ic\|sunucu redisui_hedef=kurulum-redisui:5540` (kurulu değilken `yok`, okunamazsa `unknown`) |
+| `pihole_durum` | salt okunur | – | Yalnız Pi-hole: `ana_durum=… pihole_kurulu=… pihole_mod=docker pihole_port=<N>\|ic pihole_surum=<etiket> pihole_dns=<ip>:53 pihole_adres=<ip>:<port>\|kurulum-pihole:80 pihole_arayuz=agdan\|ic\|sunucu pihole_alan=<alan>\|yok pihole_hedef=<ip>\|yok pihole_ust_dns=<adres+adres> pihole_ip=sabit\|dhcp\|unknown pihole_duvar=atlanir\|gerekmez` (kurulu değilken `yok`, okunamazsa `unknown`) |
 | `kurulum_onizle` | salt okunur (`--check --diff`) | – | `kur`'un aynı görevleri `--check` ile; `degisen=<N> yukseltme=evet\|hayir` (eski `kurulum/preview`; `kur`/`yukselt`/`kaldir` bunu ön koşul ister) |
 | `kur` | `installs-package`, `changes-config` | `yes-no`, `kurulum_onizle` ön koşul | Seçili yazılımı kurar. İkinci çalıştırma `changed=0`. **Sürümü sessizce değiştirmez** |
 | `yukselt` | + `destructive` | `type-server-name`, `kurulum_onizle` ön koşul | Yalnızca **docker** modunda, daha **yeni** sürüme; önce döküm/yedek. **Geri düşürme yok** |
 | `kaldir` | `changes-config` | `yes-no`, `kurulum_onizle` ön koşul | Servisi durdurur/kaldırır; **veriye dokunmaz** |
-| `<uyg>_kaldir_onizle` (`nginx`, `mariadb`, `redis`, `proxy`, `redisui`) | salt okunur (`--check --diff`) | – | O uygulamada neyin kaldırılacağını ve neyin **kalacağını** yazar: `yazilim=… kuruluydu=evet\|hayir mod=… surum=… degisen=<N>` |
+| `<uyg>_kaldir_onizle` (`nginx`, `mariadb`, `redis`, `proxy`, `redisui`, `pihole`) | salt okunur (`--check --diff`) | – | O uygulamada neyin kaldırılacağını ve neyin **kalacağını** yazar: `yazilim=… kuruluydu=evet\|hayir mod=… surum=… degisen=<N>` |
 | `<uyg>_kaldir` | `changes-config` | `yes-no`, `<uyg>_kaldir_onizle` ön koşul | Yalnız o uygulamayı kaldırır (`kurulum_yazilim` etkisiz); **veri, `.env`, sertifika ve anahtar kalır** ([kaldırma](#yükseltme-kaldırma-ve-geri-alma-kapsamı-dürüstçe)). Docker tabanı için yoktur |
 | `nginx_onizle` | salt okunur (`--check --diff`) | – | `kurulum_onizle`'nin nginx'e **sabitlenmiş** hali (`kurulum_yazilim` etkisiz) |
 | `nginx_kur` | `installs-package`, `changes-config` | `yes-no`, `nginx_onizle` ön koşul | nginx'i kurar ya da port/erişimi uygular. Kurulu nginx'in **modu korunur** (`kurulum_mod` yalnız yeni kurulumda); sürüm değiştirmez |
 | `nginx_yukselt` | + `destructive` | `type-server-name`, `nginx_onizle` ön koşul | Docker modunda kurulu nginx'i daha yeni sürüme yükseltir |
 | `proxy_onizle` / `proxy_kur` / `proxy_yukselt` | `nginx_*` ile aynı | aynı | [Nginx Proxy Manager](#nginx-proxy-manager)'a sabit; yalnız Docker; 80, 443 ve 81 boş olmalı |
 | `redisui_onizle` / `redisui_kur` / `redisui_yukselt` | `nginx_*` ile aynı | aynı | [Redis Insight](#redis-insight)'a sabit; yalnız Docker; bu paketin Docker Redis'i gerekir |
+| `pihole_onizle` / `pihole_kur` / `pihole_yukselt` | `nginx_*` ile aynı | aynı | [Pi-hole](#pi-hole)'a sabit; yalnız Docker; genel IPv4 varsa ya da 53 doluysa durur |
 | `docker_onizle` / `docker_kur` | `kurulum_onizle` / `kur` gibi | `docker_kur`: `yes-no`, `docker_onizle` ön koşul | Docker tabana sabit; Docker yoksa kurar, kuruluysa dokunmaz |
 | `docker_yukselt` | `changes-config` | `yes-no` | **Her zaman reddeder** (Docker taban yükseltmesi desteklenmez); hiçbir şey değiştirmez |
 | `mariadb_onizle` / `mariadb_kur` / `mariadb_yukselt`, `redis_onizle` / `redis_kur` / `redis_yukselt` | `nginx_*` ile aynı | aynı | Uygulamaya sabit; kurulu mod korunur; `*_yukselt` yalnız docker modunda (önce döküm/veri kopyası) |
@@ -52,10 +54,10 @@ Kurulum çıktısı tek satırdır: `SSHPOCKET_RESULT utility.<eylem> yazilim=�
 
 **Ayar kartları (v0.2.1):** `component.json`'daki üst düzey `settings` alanı NTP sunucuları, saat adımlama, kontrol makinesinden saat, saat dilimi ve LANG için KeyLab'a kart tanımı verir (hangi değişken, hangi eylemle uygulanır, gerçek değer hangi durum anahtarından okunur). Ayarlar `setting_cards`'taki iki karta ayrılır: **Saat (NTP)** (üç NTP/saat ayarı) ve **Sistem** (saat dilimi, LANG). Saat kartı `ntp_durum`'dan bir sağlık özeti gösterir: uyarı yalnız senkron, sapma (1000 ms) ve kontrol makinesine farktan (300 sn) gelir; chrony ve seçili kaynak yalnız bilgidir. Paketin davranışını değiştirmez; kartları desteklemeyen KeyLab sürümleri bu alanları yok sayar. Boş NTP listesi sunucudaki `utility.sources`'a dokunmaz.
 
-**Uygulama kartları (KeyLab docker, nginx, mariadb, redis, proxy, redisui):** her kartın özeti ve ayarlarının sunucudaki değeri kartın kendi okumasından (`<uyg>_durum`) gelir. `nginx_*`, `mariadb_*`, `redis_*` eylemleri değer verilmeyen değişkeni **varsayılanına** döndürür (ör. port 8080'e); kurulu uygulamada port ya da erişim değişecekse çıktıda `DEĞİŞECEK` satırı görünür. Uygulama başına mod `kurulum_<yz>_mod` (`otomatik` = `kurulum_mod`; kurulu uygulamanın modu değiştirilemez). Durum anahtarları sunucudan okunur (docker inspect ya da systemd + `ss` + `dpkg`); yalnız "bu paket yönetiyor mu" ve mod, sunucudaki kayıttan gelir. Port ve erişim yalnız uygulama çalışırken bilinir (değilse `unknown`), yalnız iç ağda `<uyg>_port=ic`. Native modda `<uyg>_surum=dagitim` (paket sürümü yalnız ekran çıktısında; `kurulum_<yz>_surum` native'de etkisizdir). Native servislerde `kur` istenen adres ve portun gerçekten dinlendiğini doğrular.
+**Uygulama kartları (KeyLab docker, nginx, mariadb, redis, proxy, redisui, pihole):** her kartın özeti ve ayarlarının sunucudaki değeri kartın kendi okumasından (`<uyg>_durum`) gelir. `nginx_*`, `mariadb_*`, `redis_*` eylemleri değer verilmeyen değişkeni **varsayılanına** döndürür (ör. port 8080'e); kurulu uygulamada port ya da erişim değişecekse çıktıda `DEĞİŞECEK` satırı görünür. Uygulama başına mod `kurulum_<yz>_mod` (`otomatik` = `kurulum_mod`; kurulu uygulamanın modu değiştirilemez). Durum anahtarları sunucudan okunur (docker inspect ya da systemd + `ss` + `dpkg`); yalnız "bu paket yönetiyor mu" ve mod, sunucudaki kayıttan gelir. Port ve erişim yalnız uygulama çalışırken bilinir (değilse `unknown`), yalnız iç ağda `<uyg>_port=ic`. Native modda `<uyg>_surum=dagitim` (paket sürümü yalnız ekran çıktısında; `kurulum_<yz>_surum` native'de etkisizdir). Native servislerde `kur` istenen adres ve portun gerçekten dinlendiğini doğrular.
 
 ### Sonuç satırı sınırı
-Sonuç satırındaki her değer **en çok 64 karakterdir**; uzun değer **uyarısız kesilir**. `kurulum_durum`'un `kurulu` (`<uyg>:<mod>`, `+` ile) ve `portlar` (`<uyg>:<port>`) listeleri uygulama sayısıyla uzar: bu listelere giren dört kimlikle (docker, nginx, mariadb, redis) `kurulu` en çok 54, `portlar` en çok 37 karakterdir. **`proxy` ve `redisui` bu iki listeye girmez** (`kurulum_ozet_disi`); onlar için `<uyg>_kurulu` ve kendi okumaları kullanılır. Küratörlü listeye uygulama eklenip en uzun hali 64'ü aşarsa `scripts/check-consistency.py` (CI) **düşer**; o zaman listenin biçimi değiştirilmelidir. Güvenilir kaynak uygulama başına anahtarlardır (`<uyg>_kurulu`, `<uyg>_port`). Bir eylem en çok 20 anahtar bildirir; yeni uygulamanın ayrıntıları kendi `<uyg>_durum` eylemine yazılır.
+Sonuç satırındaki her değer **en çok 64 karakterdir**; uzun değer **uyarısız kesilir**. `kurulum_durum`'un `kurulu` (`<uyg>:<mod>`, `+` ile) ve `portlar` (`<uyg>:<port>`) listeleri uygulama sayısıyla uzar: bu listelere giren dört kimlikle (docker, nginx, mariadb, redis) `kurulu` en çok 54, `portlar` en çok 37 karakterdir. **`proxy`, `redisui` ve `pihole` bu iki listeye girmez** (`kurulum_ozet_disi`); onlar için `<uyg>_kurulu` ve kendi okumaları kullanılır. Küratörlü listeye uygulama eklenip en uzun hali 64'ü aşarsa `scripts/check-consistency.py` (CI) **düşer**; o zaman listenin biçimi değiştirilmelidir. Güvenilir kaynak uygulama başına anahtarlardır (`<uyg>_kurulu`, `<uyg>_port`). Bir eylem en çok 20 anahtar bildirir; yeni uygulamanın ayrıntıları kendi `<uyg>_durum` eylemine yazılır.
 
 ### NTP eylemleri (v0.2.0)
 - **Tek sahip:** yalnızca chrony yazılır (`/etc/chrony/sources.d/utility.sources`, `chrony.conf`'a dokunulmaz). `systemd-timesyncd`/`ntp`/`ntpsec` **kapatılmaz**: biri chrony ile birlikte etkinse `ntp_durum` bunu `hizmetler=a+b` ile gösterir, karar sizindir. Debian 13'te chrony kurulumu timesyncd'yi paket çakışmasıyla kaldırmıştı (v0.1.2 VM turu); Ubuntu 26.04'te birlikte davranışı **denenmedi**.
@@ -69,7 +71,7 @@ Sunucu ayarları değişkenleri (`utility_timezone`, `utility_locale`, `utility_
 Kurulum değişkenleri:
 | Değişken | Tür | Varsayılan | Anlamı |
 |---|---|---|---|
-| `kurulum_yazilim` | enum | `docker` | `docker` (taban) · `nginx` · `mariadb` · `redis` · `proxy` · `redisui` (son ikisi yalnız Docker). Eylemler seçili yazılım için çalışır |
+| `kurulum_yazilim` | enum | `docker` | `docker` (taban) · `nginx` · `mariadb` · `redis` · `proxy` · `redisui` · `pihole` (son üçü yalnız Docker). Eylemler seçili yazılım için çalışır |
 | `kurulum_<yz>_mod` | enum | `otomatik` | `otomatik` (= `kurulum_mod`) · `native` · `docker`; kurulu uygulamada değiştirilemez |
 | `kurulum_mod` | enum | `native` | `native` (apt) · `docker`. `docker` yazılımı için yok sayılır. Bir yazılım için **tek mod** |
 | `kurulum_ana_klasor` | path | `/srv/homelab` | Docker uygulamalarının klasörü; sunucu başına bir kez (aşağıda) |
@@ -80,6 +82,12 @@ Kurulum değişkenleri:
 | `kurulum_proxy_surum` | enum | 2.17.1 | `2.17.0` · `2.17.1` (**latest yok**) |
 | `kurulum_redisui_erisim` | enum | `ic` | Redis Insight: `ic` (port yok) · `sunucu` (`127.0.0.1:5540`). Ağa açma seçeneği yok |
 | `kurulum_redisui_surum` | enum | 3.10.2 | `3.10.1` · `3.10.2` (**latest yok**) |
+| `kurulum_pihole_arayuz` | enum | `agdan` | Pi-hole web arayüzü: `agdan` (yalnız yerel IPv4) · `ic` · `sunucu` |
+| `kurulum_pihole_arayuz_port` | int | 8081 | Arayüz portu (53, 80, 443 olamaz) |
+| `kurulum_pihole_alan` | string | `lab.home.arpa` | `*.<alan>` yerel adı; `yok`/boş = kapalı |
+| `kurulum_pihole_alan_hedef` | string | `otomatik` | Yerel adların IPv4 hedefi (`otomatik` = bu sunucu) |
+| `kurulum_pihole_ust_dns` | list | `1.1.1.1`, `9.9.9.9` | Üst çözümleyiciler (1-4) |
+| `kurulum_pihole_surum` | enum | 2026.11.0 | Pi-hole imajı (**latest yok**) |
 | `kurulum_docker_ag` | string | `kurulum` | Docker uygulamalarının ortak ağı; docker uygulaması kuruluyken değiştirilemez |
 | `kurulum_<yz>_port` | int | 8080 / 3306 / 6379 | Sunucuya yayınlanan port |
 | `kurulum_<yz>_surum` | enum | 1.30.6 / 11.4.13 / 7.4.12 | Küratörlü imaj sürümü (docker modu; **latest yok**) |
@@ -204,10 +212,41 @@ Redis'in resmi web arayüzü (kimlik `redisui`). **Lisansı SSPL v1'dir** (OSI o
 - `redisui_yukselt` konteyneri durdurup `data/` ve `.env` kopyasını `<ana>/redisui/yedek/<tarih>/` altına alır (0700). Geri düşürme yoktur.
 - Kaldırma: `redisui_kaldir` (ya da `kurulum_yazilim=redisui` ile `kaldir`). Konteyner gider; veri ve anahtar kalır. Redis'e dokunulmaz.
 
+## Pi-hole
+Lab ağının DNS sunucusu (kimlik `pihole`, yalnız Docker, resmi imaj `pihole/pihole:2026.11.0`). Amaç: Nginx Proxy Manager'daki adların ağda çözülmesi.
+
+> **Pi-hole kapanırsa ağda ad çözümü durur** (sunucu kapanınca, yeniden başlarken, yükseltmede, ayar değişince, kaldırınca). Yönlendiricide DNS adresini değiştirmeden Pi-hole'u kaldırmayın.
+
+- **Ağ:** DNS (53 TCP ve UDP) **yalnız sunucunun yerel IPv4 adresine** yayınlanır (varsayılan rotanın arayüzündeki `10/8`, `172.16/12` ya da `192.168/16` adresi). `0.0.0.0` değil: `systemd-resolved`'ın `127.0.0.53` dinleyicisiyle çakışmaz. **Sunucunun kendi çözümleyici ayarına dokunulmaz.**
+- **Durduğu durumlar** (hiçbir şey değişmeden): sunucuda herhangi bir arayüzde **genel IPv4** varsa (açık DNS çözümleyici olmasın), adresler okunamazsa, yerel adres yoksa, o adreste 53 doluysa. NAT arkasında dışarıdan 53'ü yönlendiren bir kurulum bu yolla **algılanmaz**: yönlendiricide 53'ü internetten sunucuya **yönlendirmeyin**.
+- **DHCP ve NTP sunucusu kapalıdır** (DHCP yönlendiricide, saat chrony'de); ek konteyner yetkisi verilmez. `dnsmasq` dinleme modu `ALL`: Docker köprü ağında belge bunu ister; dışa açıklığı tek adresli yayın sınırlar. Docker yayını **ufw'ye takılmaz**. Ortak Docker ağındaki konteynerler de sorgulayabilir.
+- **Sunucunun IP'si:** paket ağ yapılandırmasını **değiştirmez**. Adres DHCP'den geliyorsa önizleme, kurulum ve `pihole_durum` bunu **bilgi** olarak söyler (`pihole_ip=dhcp`). Yönlendiricideki **rezervasyonlu** kira da sunucuda DHCP göründüğü için bu bir uyarı değildir. Adres değişirse Pi-hole eski adrese bağlı kalır: `pihole_onizle` `DEĞİŞECEK` yazar, `pihole_kur` yeni adrese taşır.
+- **Arayüz:** `kurulum_pihole_arayuz` = `agdan` (varsayılan; `http://<yerel-ip>:8081`, düz HTTP) · `ic` (port yok; Nginx Proxy Manager'dan `kurulum-pihole:80`) · `sunucu` (`127.0.0.1`). 80/443 kullanılmaz (proxy'nindir).
+- **Yönetici parolası** sunucuda üretilir, `<ana>/pihole/yonetici-parolasi` dosyasında (0600) durur ve korunur; konteynere docker secret olarak verilir. Okumak için sunucuda: `sudo cat /srv/homelab/pihole/yonetici-parolasi`. Parola değiştirmek için dosyayı silip `pihole_kur` çalıştırmak **yeterli olmayabilir** (denenmedi). Parola ortam değişkeniyle verildiği için arayüzden değiştirilemez.
+- **Yerel adlar:** `kurulum_pihole_alan` (varsayılan `lab.home.arpa`; `yok` = kapalı) altındaki **her ad** `kurulum_pihole_alan_hedef` adresine (`otomatik` = bu sunucu) çözülür (`address=/<alan>/<ip>` ve `local=/<alan>/`: bu alanın sorguları dışarı iletilmez).
+- **Üst DNS:** `kurulum_pihole_ust_dns` (varsayılan `1.1.1.1` ve `9.9.9.9`: sorgularınız bu sağlayıcılara gider).
+- Ayarlar ortam değişkeniyle verildiği için arayüzde **salt okunur** görünür; değiştirmek için paket değişkenlerini kullanın. İlk açılışta engel listesi internetten indirilir.
+
+### Yönlendiricide yapılacaklar (MikroTik RouterOS; komutlar **doğrulanmadı**)
+Adresler örnektir; kendi ağınıza göre değiştirin.
+1. Sunucuya sabit kira: `/ip dhcp-server lease make-static [find where address=192.168.88.10]`
+2. DHCP ile istemcilere DNS olarak Pi-hole'u verin: `/ip dhcp-server network set [find where address=192.168.88.0/24] dns-server=192.168.88.10`
+3. İstemcilerde kirayı yenileyin (ağ bağlantısını kapatıp açın); `nslookup test.lab.home.arpa` sunucunun adresini dönmeli.
+4. Farklı bir alt ağdaysanız güvenlik duvarında o ağdan sunucunun 53 numaralı portuna (TCP ve UDP) izin verin.
+5. İkinci bir DNS adresi (ör. yönlendirici) verirseniz istemciler onu da kullanır: yerel adlar ve engelleme tutarsızlaşır.
+
+### Nginx Proxy Manager ile yerel adlar
+Pi-hole `*.lab.home.arpa` → sunucu adresi döner; NPM aynı sunucuda 80/443'ü dinler. NPM'de **Proxy Hosts → Add**: Domain Names = `redis.lab.home.arpa`, Forward Hostname = `kurulum-redisui`, Forward Port = `5540` (Redis Insight için **erişim listesi** de tanımlayın); Pi-hole arayüzü için `pihole.lab.home.arpa` → `kurulum-pihole`:`80` (`kurulum_pihole_arayuz=ic`). `home.arpa` adlarına Let's Encrypt sertifika **vermez**; HTTPS için kendi sertifikanız gerekir. NPM ekran adları **doğrulanmadı**.
+
+### Sürüm, yükseltme, kaldırma
+- Listede yalnız `2026.11.0` vardır: önceki sürümler (2026.10.1 dahil) onda kapatılan güvenlik açıklarını içerir. Yeni sürüm paket güncellemesiyle eklenir; `pihole_yukselt` daha yeni bir listeli sürüme yükseltir.
+- `pihole_yukselt` Pi-hole'u durdurup `data/` ve parola dosyasının kopyasını `<ana>/pihole/yedek/<tarih>/` altına alır, yeniden başlatır, sonra yeni imajı çeker. Geri düşürme yoktur.
+- `pihole_kaldir` konteyneri kaldırır; `data/` ve parola kalır, yeniden kurunca aynı ayar ve parola kullanılır.
+
 ## Yükseltme, kaldırma ve geri alma kapsamı (dürüstçe)
 - **Yükseltme (`yukselt`)** yalnızca docker modunda ve daha yeni sürüme: önce döküm/yedek (`<ana>/<yazılım>/yedek/<tarih>/`, dizin 0700, dosya 0600; MariaDB `mariadb-dump --all-databases`, Redis `SAVE` + veri kopyası, nginx web kökü ve compose.yml), sonra yeni imaj çekilir, sonra compose güncellenir. **Geri düşürme yoktur**; eski sürüme dönmek için yedeği kendiniz geri yüklersiniz (bu paket geri yüklemeyi yapmaz). **Native sürüm yükseltme v0.1'de yok** (apt'i kendiniz yönetin).
 - **Kaldır (`<uyg>_kaldir` ya da `kaldir`)** veriye dokunmaz: docker modunda `compose down` (`-v` yok); veri klasörü, `.env` (parola) ve `compose.yml` kalır. Native'de servis durur/devre dışı kalır, paket `apt remove` ile çıkar (**purge yok**), yapılandırma ve veri kalır. Kaldırılan yazılım işarette `kaldirilan` altında kalır; yeniden `kur` aynı veriyi ve aynı parolayı kullanır. Veriyi silmek sizin elinizdedir. Docker taban kaldırma v0.1'de yok.
-- **Uygulama başına kaldırma** (`nginx`, `mariadb`, `redis`, `proxy`, `redisui`): önce `<uyg>_kaldir_onizle` neyin gideceğini ve kalacağını yazar, sonra `<uyg>_kaldir` (e/h onaylı). `kurulum_yazilim` ve mod seçimi etkisizdir, kurulu mod esas alınır; uygulama kurulu değilse hiçbir şey değiştirilmez. **Redis Insight kuruluyken Redis kaldırılamaz** (`redis_kaldir`, önizlemesi ve genel `kaldir` durur; önce `redisui_kaldir`). Proxy'ye teknik bağımlılık yoktur, engel konmaz: önizleme yönlendirilen sitelerin erişilemez olacağını yazar.
+- **Uygulama başına kaldırma** (`nginx`, `mariadb`, `redis`, `proxy`, `redisui`, `pihole`): önce `<uyg>_kaldir_onizle` neyin gideceğini ve kalacağını yazar, sonra `<uyg>_kaldir` (e/h onaylı). `kurulum_yazilim` ve mod seçimi etkisizdir, kurulu mod esas alınır; uygulama kurulu değilse hiçbir şey değiştirilmez. **Redis Insight kuruluyken Redis kaldırılamaz** (`redis_kaldir`, önizlemesi ve genel `kaldir` durur; önce `redisui_kaldir`). Proxy'ye teknik bağımlılık yoktur, engel konmaz: önizleme yönlendirilen sitelerin erişilemez olacağını yazar.
 - **Geri almaz:** kurulan Docker/apt paketlerini, çekilmiş imajları, oluşturulan `kurulum` Docker ağını. Zamanlayıcılı geri alma güvenlik ağı yoktur (ssh/ufw/PAM'a dokunulmaz, erişimi kesmez).
 
 ## Neyin denendiği
@@ -223,6 +262,7 @@ Ayrıntı sonuçlar CHANGELOG'dadır. Özet:
 | Gerçek VM: hardening'li iki sıralı tur, native Redis'te yeni parola üretimi, düzeltilmiş native Redis `preview`, sshpocket menüsü | **denenmedi** |
 | LAB: `lab-redisui.bats` (Redis Insight: docker Redis ön koşulu, erişim, parola/anahtar gizliliği, yükseltme) | 15/15. Koşullar **kabul edilmedi**: onaydan sonraki arayüz, tanımlı bağlantının görünmesi ve NPM üzerinden erişim **denenmedi**; gerçek VM **denenmedi** |
 | LAB: `lab-kaldir.bats` (uygulama başına kaldırma: yalnız kendi uygulaması, veri ve gizli değerler kalır, Redis bağımlılık engeli) | 11/11. Yalnız LAB konteyneri; gerçek VM ve KeyLab düğmesi **denenmedi** |
+| LAB: `lab-pihole.bats` (yalnız yerel adreste DNS, yerel alan ve dış ad çözümü, genel IP ve port çakışmasında durma, parola gizliliği, yükseltme, kaldırma) | 17/17. Engel listesi indirme LAB'da TLS filtresi yüzünden başarısız oldu (**engelleme denenmedi**); gerçek VM, MikroTik, yeniden başlatma sonrası davranış **denenmedi** |
 | Debian 13 (konteyner dahil); `kurulum_docker_kaynak=dagitim` | **denenmedi** (yalnızca Debian deposunun varlığı `apt -s` ile görüldü). Profil `planned` kalır; v0.1.0 yalnızca Ubuntu 26.04 içindir |
 | amd64 (LAB arm64) | **denenmedi** |
 
@@ -231,7 +271,7 @@ Ayrıntı sonuçlar CHANGELOG'dadır. Özet:
 python3.13 -m venv .venv && .venv/bin/pip install --require-hashes --only-binary :all: -r requirements.txt
 python3 -I tools/validate/component_validate.py . --strict --unsigned
 test/run-all.sh
-LAB_CA_FILE=<gerekirse kök sertifika.pem> bats test/e2e/lab-docker.bats test/e2e/lab-native.bats test/e2e/lab-preview.bats test/e2e/lab-apt.bats test/e2e/lab-duvar.bats test/e2e/lab-proxy.bats test/e2e/lab-redisui.bats test/e2e/lab-kaldir.bats   # Colima/Docker gerekir
+LAB_CA_FILE=<gerekirse kök sertifika.pem> bats test/e2e/lab-docker.bats test/e2e/lab-native.bats test/e2e/lab-preview.bats test/e2e/lab-apt.bats test/e2e/lab-duvar.bats test/e2e/lab-proxy.bats test/e2e/lab-redisui.bats test/e2e/lab-kaldir.bats test/e2e/lab-pihole.bats   # Colima/Docker gerekir
 ```
 LAB notu: iç içe Docker için `/var/lib/docker` ve `/var/lib/containerd` ayrı volume'dür (yalnızca LAB; gerçek VM'de gerekmez). Ağda TLS'i araya giren bir güvenlik yazılımı varsa kök sertifikası yalnızca LAB konteynerine eklenir (`LAB_CA_FILE`); doğrulama kapatılmaz, paket buna bağımlı değildir.
 Yayın: `scripts/release.sh` / `release-publish.sh` (imza anahtarı ve yayın **kullanıcıdadır**). `release-publish.sh` Release doğrulandıktan sonra imzalı paket indeksini (`syhgorath/sshpocket-index`, `SSHPOCKET_INDEX_DIR`) günceller; normal sürümde `components.lock` PR'ı **gerekmez**. İndeks hatası Release'i geçersiz kılmaz: `index-publish.sh` tek başına yeniden çalıştırılabilir. İndeks deposunda yalnızca yerel commit oluşur, push kullanıcıdadır.

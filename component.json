@@ -213,6 +213,7 @@
           "redis_kurulu",
           "proxy_kurulu",
           "redisui_kurulu",
+          "pihole_kurulu",
           "docker_kurulu",
           "docker_servis"
         ]
@@ -228,7 +229,8 @@
         "kurulum_yazilim ve kurulum_mod seçilen yazılımı belirler; kurulu sürüm istenenden farklıysa yukseltme=evet görünür (kur sürümü sessizce değiştirmez, yukselt gerekir).",
         "Erişim kurulum_<yazılım>_erisim ile seçilir; yeni docker mariadb/redis port yayınlamaz. ufw'ye YAZILMAZ. Docker'ın yayınladığı port ufw'ye takılmaz: 'agdan' ağdaki herkese açıktır. Native 'agdan' için ufw kuralı önerisi çıktıdadır (hardening_ufw_extra_allow_host).",
         "proxy (Nginx Proxy Manager) yalnız Docker'dır: 80/443 her zaman ağa açılır, yönetim ekranı (81) kurulum_proxy_yonetim ile seçilir (kurulum_dis_erisim etkisiz). Kurulumdan hemen sonra ilk girişi yapın.",
-        "redisui (Redis Insight) yalnız Docker'dır ve bu paketle kurulu Docker Redis ister; ağa açılamaz (kurulum_redisui_erisim: ic ya da sunucu), kendi girişi yoktur."
+        "redisui (Redis Insight) yalnız Docker'dır ve bu paketle kurulu Docker Redis ister; ağa açılamaz (kurulum_redisui_erisim: ic ya da sunucu), kendi girişi yoktur.",
+        "pihole (Pi-hole) yalnız Docker'dır: DNS yalnız sunucunun yerel IPv4 adresine yayınlanır; genel IPv4 varsa durur."
       ],
       "outputs": {
         "format": "keyvalue-line",
@@ -264,7 +266,8 @@
         "İkinci kur değişiklik yapmaz (idempotent). Aynı sunucuda eşzamanlı iki koşu sunucudaki kilitle engellenir.",
         "Erişim kurulum_<yazılım>_erisim ile seçilir; yeni docker mariadb/redis port yayınlamaz. ufw'ye YAZILMAZ. Docker'ın yayınladığı port ufw'ye takılmaz: 'agdan' ağdaki herkese açıktır. Native 'agdan' için ufw kuralı önerisi çıktıdadır (hardening_ufw_extra_allow_host).",
         "proxy (Nginx Proxy Manager) yalnız Docker'dır: 80/443 her zaman ağa açılır, yönetim ekranı (81) kurulum_proxy_yonetim ile seçilir (kurulum_dis_erisim etkisiz). Kurulumdan hemen sonra ilk girişi yapın.",
-        "redisui (Redis Insight) yalnız Docker'dır ve bu paketle kurulu Docker Redis ister; ağa açılamaz (kurulum_redisui_erisim: ic ya da sunucu), kendi girişi yoktur."
+        "redisui (Redis Insight) yalnız Docker'dır ve bu paketle kurulu Docker Redis ister; ağa açılamaz (kurulum_redisui_erisim: ic ya da sunucu), kendi girişi yoktur.",
+        "pihole (Pi-hole) yalnız Docker'dır: DNS yalnız sunucunun yerel IPv4 adresine yayınlanır; genel IPv4 varsa durur."
       ],
       "outputs": {
         "format": "keyvalue-line",
@@ -1243,6 +1246,173 @@
           "degisen"
         ]
       }
+    },
+    "pihole_durum": {
+      "cmd": "ansible-playbook playbooks/pihole_durum.yml",
+      "effects": [],
+      "requires_sudo": true,
+      "confirm": "none",
+      "warnings": [
+        "Salt okunur: ana klasör işaretini, Pi-hole konteynerinin yayın ve ayarlarını, sunucunun adres bayrağını okur; hiçbir şeyi değiştirmez, Pi-hole'a bağlanmaz, parola okumaz. İşaret dosyası root'a ait olduğundan sudo ister.",
+        "Ana klasör sunucuda X, yerelde Y ise ana_durum=uyusmuyor görünür; değiştiren eylemler bu durumda durur.",
+        "pihole_ip=dhcp adresin DHCP ile alındığını söyler; yönlendiricideki rezervasyonlu kira da böyle görünür (bilgi, hata değil)."
+      ],
+      "outputs": {
+        "format": "keyvalue-line",
+        "prefix": "SSHPOCKET_RESULT utility.pihole_durum",
+        "keys": [
+          "ana_durum",
+          "pihole_kurulu",
+          "pihole_mod",
+          "pihole_port",
+          "pihole_surum",
+          "pihole_dns",
+          "pihole_adres",
+          "pihole_arayuz",
+          "pihole_alan",
+          "pihole_hedef",
+          "pihole_ust_dns",
+          "pihole_ip",
+          "pihole_duvar"
+        ]
+      }
+    },
+    "pihole_onizle": {
+      "cmd": "ansible-playbook playbooks/pihole_onizle.yml --check --diff",
+      "effects": [],
+      "requires_sudo": true,
+      "confirm": "none",
+      "warnings": [
+        "Salt okunur (--check --diff): pihole_kur'un ne yapacağını gösterir; imaj, konteyner ve parola işlemleri çalışmaz.",
+        "Hedef sabittir: Pi-hole (kurulum_yazilim etkisiz). Yalnız Docker modunda kurulur; Docker taban kurulu olmalı.",
+        "DNS (53 TCP/UDP) yalnız sunucunun yerel IPv4 adresine yayınlanır; sunucunun kendi çözümleyici ayarına dokunulmaz. Sunucuda genel IPv4 varsa ya da o adreste 53 doluysa hiçbir şey değiştirilmeden durur.",
+        "Değer verilmeyen değişken varsayılanına döner (arayüz agdan:8081, yerel alan lab.home.arpa, üst DNS 1.1.1.1 ve 9.9.9.9)."
+      ],
+      "outputs": {
+        "format": "keyvalue-line",
+        "prefix": "SSHPOCKET_RESULT utility.pihole_onizle",
+        "keys": [
+          "yazilim",
+          "mod",
+          "surum",
+          "port",
+          "degisen",
+          "yukseltme",
+          "gizli"
+        ]
+      }
+    },
+    "pihole_kur": {
+      "cmd": "ansible-playbook playbooks/pihole_kur.yml",
+      "effects": [
+        "installs-package",
+        "changes-config"
+      ],
+      "requires_sudo": true,
+      "requires": [
+        "pihole_onizle"
+      ],
+      "confirm": "yes-no",
+      "warnings": [
+        "Pi-hole'u kurar ya da ayarlarını uygular; ayar değişince yeniden başlar (ağda ad çözümü kısa süre durur). Kurulu sürümü DEĞİŞTİRMEZ (pihole_yukselt). İlk kurulum imaj ve engel listesi indirdiği için dakikalar sürebilir.",
+        "Hedef sabittir: Pi-hole (kurulum_yazilim etkisiz). Yalnız Docker modunda kurulur; Docker taban kurulu olmalı.",
+        "DNS (53 TCP/UDP) yalnız sunucunun yerel IPv4 adresine yayınlanır; sunucunun kendi çözümleyici ayarına dokunulmaz. Sunucuda genel IPv4 varsa ya da o adreste 53 doluysa hiçbir şey değiştirilmeden durur.",
+        "Sunucunun adresini bu paket sabitlemez: yönlendiricide sabit (rezervasyonlu) kira tanımlayın. Pi-hole kapalıyken ağda ad çözümü durur.",
+        "DHCP ve NTP sunucusu kapalıdır. Yönetici parolası sunucuda üretilir (<ana>/pihole/yonetici-parolasi, 0600) ve korunur; çıktıya, compose dosyasına ve günlüğe yazılmaz. Docker yayını ufw'ye takılmaz."
+      ],
+      "outputs": {
+        "format": "keyvalue-line",
+        "prefix": "SSHPOCKET_RESULT utility.pihole_kur",
+        "keys": [
+          "yazilim",
+          "mod",
+          "surum",
+          "port",
+          "degisen",
+          "yukseltme",
+          "gizli"
+        ]
+      }
+    },
+    "pihole_yukselt": {
+      "cmd": "ansible-playbook playbooks/pihole_yukselt.yml",
+      "effects": [
+        "installs-package",
+        "changes-config",
+        "destructive"
+      ],
+      "requires_sudo": true,
+      "requires": [
+        "pihole_onizle"
+      ],
+      "confirm": "type-server-name",
+      "warnings": [
+        "Yalnızca kurulu Pi-hole daha YENİ bir küratörlü sürüme yükseltilir; önce veri ve parola dosyası kopyalanır. GERİ DÜŞÜRME YOKTUR.",
+        "Hedef sabittir: Pi-hole (kurulum_yazilim etkisiz). Yalnız Docker modunda kurulur; Docker taban kurulu olmalı.",
+        "Yedek alınırken ve yeni sürüm başlarken ağda ad çözümü DURUR.",
+        "O anki ayarlar da uygulanır. Değer verilmeyen değişken varsayılanına döner."
+      ],
+      "outputs": {
+        "format": "keyvalue-line",
+        "prefix": "SSHPOCKET_RESULT utility.pihole_yukselt",
+        "keys": [
+          "yazilim",
+          "mod",
+          "surum",
+          "port",
+          "degisen",
+          "yukseltme",
+          "gizli"
+        ]
+      }
+    },
+    "pihole_kaldir_onizle": {
+      "cmd": "ansible-playbook playbooks/pihole_kaldir_onizle.yml --check --diff",
+      "effects": [],
+      "requires_sudo": true,
+      "confirm": "none",
+      "warnings": [
+        "Salt okunur (--check --diff): pihole_kaldir'in neyi kaldıracağını ve nelerin KALACAĞINI gösterir; konteyner işlemleri çalışmaz.",
+        "Hedef sabittir: Pi-hole (kurulum_yazilim etkisiz). Kurulu değilse hiçbir şey değiştirmez."
+      ],
+      "outputs": {
+        "format": "keyvalue-line",
+        "prefix": "SSHPOCKET_RESULT utility.pihole_kaldir_onizle",
+        "keys": [
+          "yazilim",
+          "kuruluydu",
+          "mod",
+          "surum",
+          "degisen"
+        ]
+      }
+    },
+    "pihole_kaldir": {
+      "cmd": "ansible-playbook playbooks/pihole_kaldir.yml",
+      "effects": [
+        "changes-config"
+      ],
+      "requires_sudo": true,
+      "requires": [
+        "pihole_kaldir_onizle"
+      ],
+      "confirm": "yes-no",
+      "warnings": [
+        "Pi-hole'u durdurur ve kaldırır. VERİLER SİLİNMEZ: ayarlar, listeler (data/) ve yönetici parolası KALIR.",
+        "Hedef sabittir: Pi-hole (kurulum_yazilim etkisiz). Kurulu değilse hiçbir şey değiştirmez.",
+        "AĞDA AD ÇÖZÜMÜ DURUR: önce yönlendiricide DHCP'nin verdiği DNS adresini değiştirin."
+      ],
+      "outputs": {
+        "format": "keyvalue-line",
+        "prefix": "SSHPOCKET_RESULT utility.pihole_kaldir",
+        "keys": [
+          "yazilim",
+          "kuruluydu",
+          "mod",
+          "surum",
+          "degisen"
+        ]
+      }
     }
   },
   "vars": [
@@ -1304,11 +1474,12 @@
         "mariadb",
         "redis",
         "proxy",
-        "redisui"
+        "redisui",
+        "pihole"
       ],
       "default": "docker",
       "group": "Seçim",
-      "description": "Kurulacak yazılım: docker (taban), nginx, mariadb, redis, proxy (Nginx Proxy Manager), redisui (Redis Insight); son ikisi yalnız Docker. Eylemler seçili yazılım için çalışır."
+      "description": "Kurulacak yazılım: docker (taban), nginx, mariadb, redis, proxy (Nginx Proxy Manager), redisui (Redis Insight), pihole (Pi-hole); son üçü yalnız Docker. Eylemler seçili yazılım için çalışır."
     },
     {
       "name": "kurulum_mod",
@@ -1319,7 +1490,7 @@
       ],
       "default": "native",
       "group": "Seçim",
-      "description": "native = dağıtım paketi (apt); docker = Docker konteyneri. docker, proxy ve redisui için yok sayılır. Bir yazılım için tek mod."
+      "description": "native = dağıtım paketi (apt); docker = Docker konteyneri. docker, proxy, redisui ve pihole için yok sayılır. Bir yazılım için tek mod."
     },
     {
       "name": "kurulum_nginx_mod",
@@ -1557,6 +1728,61 @@
       "default": "3.10.2",
       "group": "redisui",
       "description": "Redis Insight imaj sürümü (redis/redisinsight; sabit etiket, latest yok; küratörlü liste artan sırada). Yükseltme yalnızca yukselt eyleminde."
+    },
+    {
+      "name": "kurulum_pihole_arayuz",
+      "type": "enum",
+      "values": [
+        "agdan",
+        "ic",
+        "sunucu"
+      ],
+      "default": "agdan",
+      "group": "pihole",
+      "description": "Pi-hole web arayüzü. agdan = yalnız sunucunun yerel IPv4 adresinde (0.0.0.0 değil). ic = port yayınlanmaz (yalnız Nginx Proxy Manager: kurulum-pihole:80). sunucu = 127.0.0.1."
+    },
+    {
+      "name": "kurulum_pihole_arayuz_port",
+      "type": "int",
+      "default": 8081,
+      "min": 1,
+      "max": 65535,
+      "group": "pihole",
+      "description": "Pi-hole web arayüzünün yayınlandığı port (53, 80 ve 443 olamaz; 80/443 proxy'nindir). ic erişimde etkisizdir."
+    },
+    {
+      "name": "kurulum_pihole_alan",
+      "type": "string",
+      "default": "lab.home.arpa",
+      "group": "pihole",
+      "description": "Yerel alan: *.<alan> adları kurulum_pihole_alan_hedef adresine çözülür. Küçük harf, rakam, tire, nokta; en çok 64 karakter. yok (ya da boş) = kapalı."
+    },
+    {
+      "name": "kurulum_pihole_alan_hedef",
+      "type": "string",
+      "default": "otomatik",
+      "group": "pihole",
+      "description": "Yerel alan adlarının çözüldüğü IPv4 adresi. otomatik = bu sunucunun yerel IPv4 adresi (Nginx Proxy Manager aynı sunucudaysa doğru olan)."
+    },
+    {
+      "name": "kurulum_pihole_ust_dns",
+      "type": "list[string]",
+      "default": [
+        "1.1.1.1",
+        "9.9.9.9"
+      ],
+      "group": "pihole",
+      "description": "Pi-hole'un sorguları ilettiği çözümleyiciler (1-4 IP adresi, isteğe bağlı #port). Varsayılan: Cloudflare 1.1.1.1 ve Quad9 9.9.9.9."
+    },
+    {
+      "name": "kurulum_pihole_surum",
+      "type": "enum",
+      "values": [
+        "2026.11.0"
+      ],
+      "default": "2026.11.0",
+      "group": "pihole",
+      "description": "Pi-hole imaj sürümü (pihole/pihole; sabit etiket, latest yok). Yükseltme yalnızca yukselt eyleminde. Önceki sürümler güvenlik düzeltmelerini içermediği için listede yok."
     }
   ],
   "setting_cards": [
@@ -1751,6 +1977,40 @@
           {
             "key": "redisui_hedef",
             "label": "NPM hedefi"
+          }
+        ]
+      }
+    },
+    {
+      "id": "pihole",
+      "label": "Pi-hole",
+      "description": "Ağın DNS'i ve yerel adlar. DNS yalnız sunucunun yerel IP'sinde; DHCP/NTP kapalı. Yönlendiricide sabit kira tanımlayın. Kapalıyken ağda ad çözümü durur.",
+      "summary": {
+        "action": "pihole_durum",
+        "items": [
+          {
+            "key": "pihole_kurulu",
+            "label": "Kurulu"
+          },
+          {
+            "key": "pihole_dns",
+            "label": "DNS adresi"
+          },
+          {
+            "key": "pihole_adres",
+            "label": "Arayüz"
+          },
+          {
+            "key": "pihole_alan",
+            "label": "Yerel alan"
+          },
+          {
+            "key": "pihole_ip",
+            "label": "Sunucu IP'si"
+          },
+          {
+            "key": "pihole_duvar",
+            "label": "Güvenlik duvarı"
           }
         ]
       }
@@ -2238,6 +2498,133 @@
       "state": {
         "action": "redisui_durum",
         "key": "redisui_surum",
+        "absent": "yok"
+      }
+    },
+    {
+      "id": "pihole_arayuz",
+      "card": "pihole",
+      "label": "Arayüz erişimi",
+      "var": "kurulum_pihole_arayuz",
+      "description": "Web arayüzünün nereden açılacağı. Parola sunucuda: sudo cat <ana>/pihole/yonetici-parolasi. agdan düz HTTP'dir. Değer verilmezse agdan.",
+      "value_labels": {
+        "agdan": "yalnız sunucunun yerel adresinde (HTTP)",
+        "ic": "port yok; yalnız proxy üzerinden",
+        "sunucu": "yalnız bu sunucu (127.0.0.1)"
+      },
+      "risk": [
+        "restarts-service",
+        "access-loss"
+      ],
+      "risk_note": "Değişince Pi-hole yeniden başlar; ağda ad çözümü kısa süre durur.",
+      "apply_via": [
+        "pihole_kur"
+      ],
+      "state": {
+        "action": "pihole_durum",
+        "key": "pihole_arayuz",
+        "absent": "yok"
+      }
+    },
+    {
+      "id": "pihole_arayuz_port",
+      "card": "pihole",
+      "label": "Arayüz portu",
+      "var": "kurulum_pihole_arayuz_port",
+      "description": "Web arayüzünün portu (53, 80, 443 olamaz). Değer verilmezse 8081. ic erişimde etkisizdir.",
+      "risk": [
+        "restarts-service"
+      ],
+      "apply_via": [
+        "pihole_kur"
+      ],
+      "state": {
+        "action": "pihole_durum",
+        "key": "pihole_port",
+        "absent": "yok",
+        "not_applicable": [
+          "ic"
+        ]
+      }
+    },
+    {
+      "id": "pihole_alan",
+      "card": "pihole",
+      "label": "Yerel alan",
+      "var": "kurulum_pihole_alan",
+      "description": "*.<alan> adları hedef adrese çözülür. yok = kapalı. Değer verilmezse lab.home.arpa.",
+      "risk": [
+        "restarts-service"
+      ],
+      "risk_note": "Değişince Pi-hole yeniden başlar; ağda ad çözümü kısa süre durur.",
+      "apply_via": [
+        "pihole_kur"
+      ],
+      "state": {
+        "action": "pihole_durum",
+        "key": "pihole_alan",
+        "absent": "yok"
+      }
+    },
+    {
+      "id": "pihole_alan_hedef",
+      "card": "pihole",
+      "label": "Yerel alan hedefi",
+      "var": "kurulum_pihole_alan_hedef",
+      "description": "Yerel adların çözüldüğü IPv4. otomatik = bu sunucunun yerel adresi.",
+      "risk": [
+        "restarts-service"
+      ],
+      "apply_via": [
+        "pihole_kur"
+      ],
+      "state": {
+        "action": "pihole_durum",
+        "key": "pihole_hedef",
+        "absent": "yok",
+        "ignore": [
+          "otomatik"
+        ]
+      }
+    },
+    {
+      "id": "pihole_ust_dns",
+      "card": "pihole",
+      "label": "Üst DNS",
+      "var": "kurulum_pihole_ust_dns",
+      "description": "Sorguların iletildiği çözümleyiciler (1-4). Değer verilmezse 1.1.1.1 ve 9.9.9.9.",
+      "risk": [
+        "restarts-service"
+      ],
+      "risk_note": "Değişince Pi-hole yeniden başlar; ağda ad çözümü kısa süre durur.",
+      "apply_via": [
+        "pihole_kur"
+      ],
+      "state": {
+        "action": "pihole_durum",
+        "key": "pihole_ust_dns",
+        "absent": "yok",
+        "compare": "set"
+      }
+    },
+    {
+      "id": "pihole_surum",
+      "card": "pihole",
+      "label": "Sürüm",
+      "var": "kurulum_pihole_surum",
+      "description": "Docker imaj sürümü; kurulu sürümü yalnız pihole_yukselt yükseltir.",
+      "risk": [
+        "restarts-service",
+        "data-loss"
+      ],
+      "risk_note": "Yükseltme (pihole_yukselt) geri alınamaz; sırasında ağda ad çözümü durur.",
+      "apply_via": [
+        "pihole_kur",
+        "pihole_yukselt"
+      ],
+      "state": {
+        "action": "pihole_durum",
+        "key": "pihole_surum",
         "absent": "yok"
       }
     }

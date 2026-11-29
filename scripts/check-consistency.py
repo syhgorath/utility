@@ -14,6 +14,7 @@ Kurallar:
   - Her eylemin sonuç anahtarları, playbook'taki SSHPOCKET_RESULT satırında yazılır.
   - Uygulama okumaları (docker_durum, <uyg>_durum): salt okunur, yalnız kendi uygulamasının anahtarları; playbook sonuç satırı beyan edilenle birebir aynı.
   - Kart özeti ve ayar state'i var olan bir eylemin beyan ettiği anahtarı okur; uygulama kartları kendi okumasına bağlıdır.
+  - Pi-hole: 53 ve arayüz yalnız yerel adrese; DHCP/NTP kapalı; parola yalnız secret dosyasında; pihole_ip bilgi öğesidir.
   - Her uygulamanın <uyg>_kaldir_onizle (salt okunur) ve <uyg>_kaldir (yıkıcı değil, e/h, önizleme ön koşul) eylemi vardır; apply_via'da geçmez.
   - Redis Insight ağa açılamaz: erişim yalnız ic | sunucu, compose yalnız 127.0.0.1'e yayınlar.
   - proxy ve redisui yalnız kendi anahtarlarını bildirir ve kurulu/portlar listelerine girmez (kurulum_ozet_disi).
@@ -104,7 +105,7 @@ for v in comp.get("vars", []):
         m = re.search(rf"^{re.escape(v['name'])}:\s*(\d+)", role_defaults, re.M)
         if not m or int(m.group(1)) != v.get("default"):
             err(f"{v['name']}: defaults ile component.json int varsayılanı uyuşmuyor")
-    mm = re.fullmatch(r"kurulum_(nginx|mariadb|redis|proxy|redisui)_surum", v["name"])
+    mm = re.fullmatch(r"kurulum_(nginx|mariadb|redis|proxy|redisui|pihole)_surum", v["name"])
     if mm:
         cat = re.search(rf"^  {mm.group(1)}:\n(?:    .*\n)*?    surumler: \[([^\]]*)\]", role_defaults, re.M)
         listed = re.findall(r'"([^"]+)"', cat.group(1)) if cat else []
@@ -137,13 +138,14 @@ uygulamalar = ["docker"] + yazilimlar
 # genel özetin kurulu/portlar listelerine girmeyen uygulamalar (64 karakter sınırı)
 m = re.search(r"^kurulum_ozet_disi: \[([a-z0-9_, ]*)\]", read("roles/ortak/defaults/main.yml"), re.M)
 ozet_disi = [x.strip() for x in m.group(1).split(",") if x.strip()] if m else []
-if ozet_disi != ["proxy", "redisui"]:
-    err("roles/ortak/defaults/main.yml: kurulum_ozet_disi [proxy, redisui] olmalı (yeni uygulama kurulu/portlar listelerine eklenmez; sınır dolu)")
+if ozet_disi != ["proxy", "redisui", "pihole"]:
+    err("roles/ortak/defaults/main.yml: kurulum_ozet_disi [proxy, redisui, pihole] olmalı (yeni uygulama kurulu/portlar listelerine eklenmez; sınır dolu)")
 if read("roles/port_kaydi/tasks/durum.yml").count("item.key in kurulum_ozet_disi") + read("roles/port_kaydi/tasks/durum.yml").count("item.key not in kurulum_ozet_disi") != 2:
     err("roles/port_kaydi/tasks/durum.yml: kurulum_ozet_disi uygulamaları kurulu/portlar listelerinden çıkarılmalı")
 OZEL_ANAHTAR = {"docker": ["docker_kurulu", "docker_servis", "docker"],
                 "proxy": ["ana_durum"] + [f"proxy_{k}" for k in ("kurulu", "mod", "port", "surum", "yonetim", "adres", "duvar")],
-                "redisui": ["ana_durum"] + [f"redisui_{k}" for k in ("kurulu", "mod", "port", "surum", "erisim", "hedef")]}
+                "redisui": ["ana_durum"] + [f"redisui_{k}" for k in ("kurulu", "mod", "port", "surum", "erisim", "hedef")],
+                "pihole": ["ana_durum"] + [f"pihole_{k}" for k in ("kurulu", "mod", "port", "surum", "dns", "adres", "arayuz", "alan", "hedef", "ust_dns", "ip", "duvar")]}
 actions = comp["actions"]
 
 
@@ -198,7 +200,7 @@ for c in comp.get("setting_cards", []):
     if duvar is None or "ok" in duvar or "max_abs" in duvar:
         err(f"kart {c['id']}: özet {c['id']}_duvar öğesini beklentisiz göstermeli")
     # proxy portu docker yayınıdır: ufw onu engelleyemez, engel uyarısı yoktur
-    if c["id"] != "proxy" and (engel is None or engel.get("ok") != "hayir"):
+    if c["id"] not in ("proxy", "pihole") and (engel is None or engel.get("ok") != "hayir"):
         err(f"kart {c['id']}: özet {c['id']}_duvar_engel öğesi ok=hayir olmalı (uyarı yalnız engelde)")
     if len(ogeler) > 6:
         err(f"kart {c['id']}: özet en çok 6 öğe taşır")
@@ -261,6 +263,24 @@ for uyg in yazilimlar:
             err(f"playbooks/{ad}.yml yalnız {uyg} uygulamasını kaldırmalı (k_sabit_yz: {uyg}, kurulum_islem: kaldir)")
 if not re.search(r"^    gerektirir: \[redis\]", read("roles/ortak/defaults/main.yml"), re.M) or "kaldir_ozet.yml" not in read("roles/ortak/tasks/akis.yml"):
     err("Redis Insight'ın Redis bağımlılığı (gerektirir: [redis]) ve kaldırma engeli (kaldir_ozet.yml) olmalı")
+
+# Pi-hole: DNS yalnız tek yerel adrese; DHCP/NTP kapalı; parola yalnız secret dosyası; ek yetki yok
+ph = read("roles/pihole/templates/compose.yml.j2")
+ph_kod = "\n".join(s for s in ph.splitlines() if not s.lstrip().startswith("#"))
+ph_yayin = [s.strip() for s in ph_kod.splitlines() if re.match(r'\s*- "[^"]*:(53|80)(/(tcp|udp))?"\s*$', s)]
+if ph_yayin != ['- "{{ k_pihole_adres }}:53:53/tcp"', '- "{{ k_pihole_adres }}:53:53/udp"', '- "{{ k_bind }}:{{ k_port }}:80/tcp"']:
+    err(f"Pi-hole compose yayınları yalnız yerel adrese olmalı (53 tcp/udp, arayüz): bulunan {ph_yayin}")
+for ad, deger in (("FTLCONF_dns_listeningMode", "ALL"), ("FTLCONF_dhcp_active", "false"), ("FTLCONF_ntp_ipv4_active", "false"),
+                  ("FTLCONF_ntp_ipv6_active", "false"), ("FTLCONF_ntp_sync_active", "false"), ("WEBPASSWORD_FILE", "pihole_webpasswd")):
+    if not re.search(rf'^      {ad}: "{deger}"$', ph_kod, re.M):
+        err(f'Pi-hole compose: {ad}: "{deger}" olmalı')
+if re.search(r"cap_add|privileged|network_mode|FTLCONF_webserver_api_password|0\.0\.0\.0|:(67|123)\b", ph_kod):
+    err("Pi-hole compose: ek yetki, host ağı, ortam değişkeninde parola, 0.0.0.0 ya da 67/123 yayını olamaz")
+if "'agdan': k_pihole_ag.adres}" not in read("roles/pihole/tasks/onkosul.yml") or "k_pihole_ag.genel | length == 0" not in read("roles/pihole/tasks/onkosul.yml"):
+    err("Pi-hole ön koşulu: arayüz yalnız yerel adrese bağlanmalı ve genel IPv4 reddedilmeli")
+ip_ogesi = [i for k in comp.get("setting_cards", []) if k["id"] == "pihole" for i in k["summary"]["items"] if i["key"] == "pihole_ip"]
+if len(ip_ogesi) != 1 or "ok" in ip_ogesi[0]:
+    err("kart pihole: pihole_ip bilgi öğesi olmalı (beklentisiz): rezervasyonlu DHCP kirası yanlış alarm verir")
 
 # genel özet: yayımlanmış katalog kurulu ve portlar'ı buradan okur
 for k in ["ana_durum", "docker", "kurulu", "portlar", "docker_servis"] + [f"{u}_kurulu" for u in uygulamalar]:

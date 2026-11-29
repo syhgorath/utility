@@ -194,7 +194,7 @@
   ansible.builtin.debug:
     msg: >-
       kurulum: {{ k_yz }} yalnız iç ağda: port yayınlanmaz. '{{ k_docker_ag }}' ağındaki konteynerler (hepsi) ve bu sunucunun kendisi (konteyner IP'si ile) erişebilir.
-  when: k_erisim == 'ic' and kurulum_islem != 'kaldir'
+  when: k_erisim == 'ic' and kurulum_islem != 'kaldir' and k_yz != 'pihole'   # Pi-hole'un DNS'i yine yayınlanır (roles/pihole)
 
 # ufw uyarısı moda göre: Docker'ın yayınladığı port ufw kurallarına takılmaz; native serviste ufw kuralı erişimi belirler.
 - name: Warn that ufw does not filter a docker-published port
@@ -203,7 +203,7 @@
       kurulum: UYARI dış erişim açık ({{ k_bind }}:{{ k_port }}). Docker'ın yayınladığı port ufw kurallarına TAKILMAZ: ufw 'deny incoming' olsa bile bu port
       ağdaki herkese açıktır ve ufw kuralı eklemek erişimi kısıtlamaz. Kısıtlamak için kurulum_{{ k_yz }}_erisim=sunucu ya da ic seçin (veya sunucunun önünde
       ayrı bir güvenlik duvarı kullanın).
-  when: k_erisim == 'agdan' and k_mod == 'docker' and k_yz != 'proxy' and kurulum_islem != 'kaldir'
+  when: k_erisim == 'agdan' and k_mod == 'docker' and k_yz not in ['proxy', 'pihole'] and kurulum_islem != 'kaldir'
 
 - name: Warn about the public proxy ports
   ansible.builtin.debug:

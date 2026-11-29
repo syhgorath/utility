@@ -108,4 +108,6 @@
       erisim: "{{ k_erisim }}"
       veri_yolu: "{{ k_ana }}/{{ k_yz }}/data"
     # proxy'nin birden çok portu vardır: diğer uygulamaların port denetimi bunları da dolu sayar
-    k_kayit_ek: "{{ {'portlar': k_katalog.portlar, 'yonetim': k_yonetim} if k_yz == 'proxy' else {} }}"
+    k_kayit_ek: >-
+      {{ {'portlar': k_katalog.portlar, 'yonetim': k_yonetim} if k_yz == 'proxy'
+         else ({'portlar': k_katalog.portlar, 'dns': k_pihole_adres} if k_yz == 'pihole' else {}) }}

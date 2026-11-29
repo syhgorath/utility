@@ -1,0 +1,34 @@
+# Salt okunur Pi-hole durumu: ana klasör işareti, Pi-hole konteyneri (yayın ve ortam ayarları), sunucunun adres bayrağı ve güvenlik duvarı bilgisi okunur.
+# Hiçbir şey değiştirmez, Pi-hole'a bağlanmaz ve parola okumaz. İşaret dosyası 0640 root olduğundan sudo ister.
+# Sonuç satırı: SSHPOCKET_RESULT utility.pihole_durum ana_durum=… pihole_kurulu=evet|durmus|hayir|unknown pihole_mod=docker|yok pihole_port=<N>|ic|yok|unknown pihole_surum=<etiket>|yok|unknown pihole_dns=<ip>:53|yok|unknown pihole_adres=<ip>:<port>|kurulum-pihole:80|yok|unknown pihole_arayuz=agdan|ic|sunucu|yok|unknown pihole_alan=<alan>|yok|unknown pihole_hedef=<ip>|yok|unknown pihole_ust_dns=<adres+adres>|unknown|yok pihole_ip=sabit|dhcp|unknown|yok pihole_duvar=atlanir|gerekmez|unknown
+- name: pihole durum (salt okunur)
+  hosts: utility
+  gather_facts: true
+  gather_subset: [min, date_time]
+  become: true
+  vars_files:
+    - ../roles/ortak/defaults/main.yml
+  vars:
+    kurulum_islem: durum
+    # ön kontrol kurulum değişkenlerine (kurulum_yazilim, özel imaj) bağlı olmasın: yazılım türetmesi atlanır
+    k_sabit_yz: docker
+    k_d_yz: pihole
+  tasks:
+    - name: Read Pi-hole
+      ansible.builtin.include_role: {name: ortak, tasks_from: uygulama_oku}
+    - name: Result line
+      ansible.builtin.debug:
+        msg: >-
+          SSHPOCKET_RESULT utility.pihole_durum ana_durum={{ kurulum_ana_durum }}
+          pihole_kurulu={{ k_st.pihole.kurulu | string | regex_replace('[^A-Za-z0-9_.:+-]', '_') | truncate(64, True, '') }}
+          pihole_mod={{ k_st.pihole.mod | string | regex_replace('[^A-Za-z0-9_.:+-]', '_') | truncate(64, True, '') }}
+          pihole_port={{ k_st.pihole.port | string | regex_replace('[^A-Za-z0-9_.:+-]', '_') | truncate(64, True, '') }}
+          pihole_surum={{ k_st.pihole.surum | string | regex_replace('[^A-Za-z0-9_.:+-]', '_') | truncate(64, True, '') }}
+          pihole_dns={{ k_st.pihole.dns | string | regex_replace('[^A-Za-z0-9_.:+-]', '_') | truncate(64, True, '') }}
+          pihole_adres={{ k_st.pihole.adres | string | regex_replace('[^A-Za-z0-9_.:+-]', '_') | truncate(64, True, '') }}
+          pihole_arayuz={{ k_st.pihole.erisim | string | regex_replace('[^A-Za-z0-9_.:+-]', '_') | truncate(64, True, '') }}
+          pihole_alan={{ k_st.pihole.alan | string | regex_replace('[^A-Za-z0-9_.:+-]', '_') | truncate(64, True, '') }}
+          pihole_hedef={{ k_st.pihole.hedef | string | regex_replace('[^A-Za-z0-9_.:+-]', '_') | truncate(64, True, '') }}
+          pihole_ust_dns={{ k_st.pihole.ust_dns | string | regex_replace('[^A-Za-z0-9_.:+-]', '_') | truncate(64, True, '') }}
+          pihole_ip={{ k_st.pihole.ip }}
+          pihole_duvar={{ k_duvar }}

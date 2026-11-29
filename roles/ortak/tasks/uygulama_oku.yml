@@ -20,8 +20,16 @@
     msg:
       - "ana klasör (sunucu): {{ k_ana_sunucu or '(yok)' }}; istenen: {{ k_ana }}; durum: {{ kurulum_ana_durum }}"
       - >-
-        {% set d = k_st[k_d_yz] %}{{ k_d_yz }} (sunucudan okunan): kurulu={{ d.kurulu }} mod={{ d.mod }} port={{ d.port }} sürüm={{ d.surum }}{{ ' (paket ' ~ d.paket ~ ')' if d.paket else '' }} erişim={{ d.erisim }}{{ (' yönetim=' ~ d.yonetim ~ ' adres=' ~ d.adres) if k_d_yz == 'proxy' else '' }}{{ (' NPM hedefi=' ~ d.hedef) if k_d_yz == 'redisui' else '' }}
+        {% set d = k_st[k_d_yz] %}{{ k_d_yz }} (sunucudan okunan): kurulu={{ d.kurulu }} mod={{ d.mod }} port={{ d.port }} sürüm={{ d.surum }}{{ ' (paket ' ~ d.paket ~ ')' if d.paket else '' }} erişim={{ d.erisim }}{{ (' yönetim=' ~ d.yonetim ~ ' adres=' ~ d.adres) if k_d_yz == 'proxy' else '' }}{{ (' NPM hedefi=' ~ d.hedef) if k_d_yz == 'redisui' else '' }}{{ (' DNS=' ~ d.dns ~ ' arayüz=' ~ d.adres ~ ' yerel alan=' ~ d.alan ~ ' -> ' ~ d.hedef ~ ' üst DNS=' ~ d.ust_dns ~ ' adres=' ~ d.ip) if k_d_yz == 'pihole' else '' }}
       - "güvenlik duvarı: {{ k_duvar }} ({{ k_duvar_neden }})"
+
+# bilgi (uyarı değil): yönlendiricide rezervasyonlu kira da sunucuda DHCP görünür
+- name: Explain a DHCP address for Pi-hole
+  ansible.builtin.debug:
+    msg: >-
+      kurulum: BİLGİ Pi-hole'un adresi DHCP ile alınıyor. Yönlendiricide bu sunucu için sabit (rezervasyonlu) kira tanımlı olmalı; tanımlıysa bu bilgi yine
+      görünür. Adres değişirse ağın ad çözümü durur.
+  when: k_d_yz == 'pihole' and k_st.pihole.ip == 'dhcp'
 
 # yalnız engel varken; ufw'ye bu paket yazmaz
 - name: Explain what to do when ufw blocks the port
