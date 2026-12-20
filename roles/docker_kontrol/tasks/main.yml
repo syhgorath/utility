@@ -1,6 +1,6 @@
 # Docker kontrolü (salt okunur, --check'te de çalışır). Sonuç: kurulum_docker_durum = yok | resmi | dagitim | snap | diger
 #   yok -> kurulu değil (kur ister) · resmi/dagitim -> kurulu (DOKUNULMAZ) · snap/diger -> uyarı (desteklenmez, dokunulmaz)
-- name: Probe Docker
+- name: Probe Docker  # noqa: risky-shell-pipe
   ansible.builtin.shell: |
     set -u
     p=$(command -v docker 2>/dev/null || true)

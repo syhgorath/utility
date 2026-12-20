@@ -1,0 +1,4 @@
+# Yalnız CI lint işi içindir; paketin çalışma bağımlılıkları requirements.in'dedir.
+ansible-lint==26.11.1
+yamllint==1.38.0
+typing-extensions==4.16.0

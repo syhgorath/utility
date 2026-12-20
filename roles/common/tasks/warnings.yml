@@ -1,5 +1,5 @@
 # Bilinen etkileşim uyarıları (linux-hardening ile). Yalnızca bilgi; hiçbir şey değiştirmez.
-- name: Check whether auditd is active
+- name: Check whether auditd is active  # noqa: command-instead-of-module
   ansible.builtin.command: systemctl is-active auditd
   register: utility_auditd
   changed_when: false

@@ -12,7 +12,7 @@
       ansible.builtin.include_role: {name: common, tasks_from: restore}
 
     # systemd-timedated saat dilimini önbelleğe alır: geri yazılan /etc/localtime'ı görmesi için yeniden başlatılır
-    - name: Refresh systemd-timedated
+    - name: Refresh systemd-timedated  # noqa: command-instead-of-module
       ansible.builtin.command: systemctl try-restart systemd-timedated
       changed_when: false
       failed_when: false

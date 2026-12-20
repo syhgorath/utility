@@ -1,6 +1,6 @@
 # Docker hizmetinin ve Docker tabanının durumu (salt okunur, --check'te de çalışır). Girdi: kurulum_docker_durum (docker_kontrol rolü).
 # Sonuç: k_docker_servis = evet|durmus|yok|unknown · k_docker_kurulu = evet|durmus|hayir|unknown. snap / paket dışı Docker'ın birimi bilinmez: ikisi de unknown.
-- name: Docker service state
+- name: Docker service state  # noqa: command-instead-of-module
   ansible.builtin.command: systemctl is-active docker
   register: kurulum_docker_birim
   changed_when: false

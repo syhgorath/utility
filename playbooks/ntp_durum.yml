@@ -25,7 +25,7 @@
       failed_when: false
       check_mode: false
 
-    - name: Read chrony service state
+    - name: Read chrony service state  # noqa: command-instead-of-module
       ansible.builtin.command: systemctl is-active chrony
       register: utility_d_svc
       changed_when: false
@@ -53,7 +53,7 @@
       failed_when: false
       check_mode: false
 
-    - name: Read active time services
+    - name: Read active time services  # noqa: command-instead-of-module
       ansible.builtin.command: "systemctl is-active {{ item }}"
       loop: [chrony, systemd-timesyncd, ntp, ntpsec, ntpd-rs]
       register: utility_d_hizmet

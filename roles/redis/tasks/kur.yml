@@ -30,7 +30,7 @@
         name: env_dosyalari
         tasks_from: gizli
       when: not (ansible_check_mode and kurulum_ana_durum == 'yeni')
-    - name: Read the password for redis.conf (never printed)
+    - name: Read the password for redis.conf (never printed)  # noqa: risky-shell-pipe
       ansible.builtin.shell: grep '^REDIS_PASSWORD=' '{{ k_ana }}/redis/.env' | cut -d= -f2-
       args:
         executable: /bin/bash

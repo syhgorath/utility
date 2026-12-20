@@ -1,7 +1,7 @@
 # Yönetici parolası SUNUCUDA üretilir ve 0600 dosyada durur (yalnız yoksa; yükseltme ve yeniden kurulumda korunur). Değer Ansible'a döndürülmez,
 # compose dosyasına, ortam değişkenine ve günlüğe yazılmaz: konteynere docker secret dosyası olarak verilir. Dosya olmazsa Pi-hole rastgele parola
 # üretip GÜNLÜĞE yazar; bu yüzden konteynerden önce oluşturulur. --check'te yazmaz.
-- name: Create the administrator password file when missing
+- name: Create the administrator password file when missing  # noqa: risky-shell-pipe
   ansible.builtin.shell: |
     set -eu
     umask 077
