@@ -41,3 +41,14 @@ jobs:
           bats test/backup.bats test/clock.bats test/duvar.bats test/proxy_yonetim.bats test/pihole_ag.bats
           bash test/test_release_script.sh
           bash test/test_release_publish.sh
+
+  lint:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: ansible-lint (hash'li kurulum, requirements-lint.txt)
+        run: |
+          set -eu
+          python3 -m venv .venv
+          .venv/bin/pip install --quiet --require-hashes -r requirements-lint.txt
+          PATH="$PWD/.venv/bin:$PATH" .venv/bin/python -I scripts/ansible-lint-ci.py

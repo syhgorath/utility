@@ -1,0 +1,11 @@
+# ansible-lint ayarları (CI: .github/workflows/ci.yml "lint" işi).
+# Tek tek istisnalar görevin üstünde "# noqa: <kural>" ile durur; yeni görevler yine denetlenir.
+skip_list:
+  # kurulum_*/utility_* değişken adları dışarıya açılan arayüzdür (component.json, KeyLab); rol öneki bunu kırar.
+  - var-naming[no-role-prefix]
+  # görev adları Türkçe/serbest yazılır; büyük harfle başlama şartı aranmaz.
+  - name[casing]
+exclude_paths:
+  - .github/
+  - tools/
+  - test/e2e/

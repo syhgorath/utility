@@ -39,4 +39,3 @@
     msg: >-
       UYARI (utility): geri yükleme yalnızca dosyaları döndürür. Kurulan paketler (chrony, locales), üretilmiş locale'ler ve servis durumu
       geri alınmaz; /etc/locale.gen geri yüklendi ise locale'leri yeniden üretmek için locale-gen çalıştırın.
-

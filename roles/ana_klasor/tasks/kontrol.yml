@@ -50,7 +50,7 @@
          else ('uyusmuyor' if (k_ana_sunucu != '' and k_ana_sunucu != k_ana)
          else ('isaretsiz' if kurulum_isaret_ham.content is not defined else 'tamam')) }}
 
-- name: Find the nearest existing parent (filesystem checks)
+- name: Find the nearest existing parent (filesystem checks)  # noqa: risky-shell-pipe
   ansible.builtin.shell: |
     set -eu
     d="{{ k_ana }}"

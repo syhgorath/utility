@@ -16,7 +16,7 @@
       register: utility_ntp_current
       failed_when: false
 
-    - name: Check whether the chrony service is running and enabled
+    - name: Check whether the chrony service is running and enabled  # noqa: command-instead-of-module
       ansible.builtin.command: "systemctl {{ item }} chrony"
       loop: [is-active, is-enabled]
       register: utility_ntp_svc

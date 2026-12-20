@@ -1,4 +1,4 @@
-# 
+#
 # Sonuç satırı: SSHPOCKET_RESULT utility.yukselt yazilim=… mod=… surum=… port=… degisen=<N> yukseltme=evet|hayir gizli=<N>
 - name: kurulum yukselt
   hosts: utility

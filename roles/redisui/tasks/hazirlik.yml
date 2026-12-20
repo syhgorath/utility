@@ -10,7 +10,7 @@
   register: kd_redisui_veri
 
 # --check'te yalnız karşılaştırır (KURU=1), yazmaz
-- name: Copy the Redis password into the Redis Insight environment file
+- name: Copy the Redis password into the Redis Insight environment file  # noqa: risky-shell-pipe
   ansible.builtin.shell: |
     set -eu
     umask 077

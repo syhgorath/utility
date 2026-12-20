@@ -6,3 +6,7 @@ ornekler/ export-ignore
 .gitattributes export-ignore
 .gitignore export-ignore
 test/ export-ignore
+.ansible-lint export-ignore
+.yamllint export-ignore
+requirements-lint.in export-ignore
+requirements-lint.txt export-ignore

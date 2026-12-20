@@ -23,7 +23,7 @@
     label: "{{ item.path }}"
   register: kd_uygulama_dizinleri
 
-- name: Extra application directories
+- name: Extra application directories  # noqa: risky-file-permissions
   ansible.builtin.file:
     path: "{{ k_ana }}/{{ k_yz }}/{{ item }}"
     state: directory

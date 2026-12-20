@@ -19,7 +19,7 @@
   check_mode: false
   no_log: true
 
-- name: Generate missing secrets on the server
+- name: Generate missing secrets on the server  # noqa: risky-shell-pipe
   ansible.builtin.shell: head -c 96 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 32
   args:
     executable: /bin/bash

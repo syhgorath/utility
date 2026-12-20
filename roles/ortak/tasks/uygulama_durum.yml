@@ -118,7 +118,7 @@
     k_ph_alan: "{{ (k_ph_env.get('FTLCONF_misc_dnsmasq_lines', '') | regex_findall('address=/([^/;]+)/([0-9.]+)')) if k_ph_env is not none else [] }}"
 
 # nginx'te kullanıcının başka siteleri olabilir: yönetilen port sitedeki listen satırıdır. mariadb/redis'te süreç tek portta dinliyorsa gerçek port odur.
-- name: Read the native service, package and listeners
+- name: Read the native service, package and listeners  # noqa: risky-shell-pipe
   when: k_d_mod == 'native'
   ansible.builtin.shell: |
     set -u
