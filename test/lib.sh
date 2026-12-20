@@ -2,7 +2,6 @@
 # Test yardımcıları. Her test betiği bunu `. "$(dirname "$0")/lib.sh"` ile alır; 0 ile çıkarsa geçer.
 set -u
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-TESTDIR="$ROOT/test"
 FAILS=0
 PY="${PYTHON:-python3}"
 export PY
