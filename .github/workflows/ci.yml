@@ -52,3 +52,40 @@ jobs:
           python3 -m venv .venv
           .venv/bin/pip install --quiet --require-hashes -r requirements-lint.txt
           PATH="$PWD/.venv/bin:$PATH" .venv/bin/python -I scripts/ansible-lint-ci.py
+
+  # Güncel (Go) paket doğrulayıcısı. KeyLab, SABİT bir commit'ten bu işte DERLENİR (sürüm ikilisi indirilmez; kod depoda kilitli SHA ile görünür).
+  # tools/validate altındaki vendored Python kopyası eskidir ve yeni denetimleri (kart/okuma eylemi sudo uyarısı, terminal/akış alanları ...) içermez.
+  # Şimdilik yalnız ❌ hata CI'ı düşürür; uyarılar (bugün 28) listelenir ama düşürmez. Uyarılar giderilince `--strict` eklenir.
+  # KeyLab commit'ini yükseltmek için KEYLAB_COMMIT'i değiştirin (yalnız birleşmiş, KeyLab main'inde olan bir commit).
+  keylab-dogrulayici:
+    runs-on: ubuntu-26.04
+    env:
+      KEYLAB_COMMIT: 0af06c3141fa7723b63f509c9a193ec5a92f4a7b
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: syhgorath/keylab
+          ref: ${{ env.KEYLAB_COMMIT }}
+          path: .keylab-src
+          persist-credentials: false
+      - name: Çekilen KeyLab commit'i sabit SHA ile aynı mı
+        run: |
+          set -eu
+          got=$(git -C .keylab-src rev-parse HEAD)
+          [ "$got" = "$KEYLAB_COMMIT" ] || { echo "KeyLab commit'i beklenenden farklı: $got"; exit 1; }
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: .keylab-src/go/go.mod
+          cache: false
+      - name: KeyLab'ı derle
+        working-directory: .keylab-src/go
+        run: CGO_ENABLED=0 go build -trimpath -o "$RUNNER_TEMP/keylab" .
+      - name: Paketi doğrula (git archive arşivi; imzasız, çünkü imza yayında atılır)
+        run: |
+          set -eu -o pipefail
+          v=$(tr -d '[:space:]' < VERSION)
+          git archive --prefix="utility-$v/" HEAD | gzip > "$RUNNER_TEMP/utility-$v.tar.gz"
+          mkdir -p "$RUNNER_TEMP/kok"
+          "$RUNNER_TEMP/keylab" components -root "$RUNNER_TEMP/kok" validate "$RUNNER_TEMP/utility-$v.tar.gz" --unsigned | tee "$RUNNER_TEMP/dogrulama.txt"
+          { echo "### KeyLab doğrulayıcısı (commit ${KEYLAB_COMMIT:0:7})"; echo; tail -n 1 "$RUNNER_TEMP/dogrulama.txt"; } >> "$GITHUB_STEP_SUMMARY"
