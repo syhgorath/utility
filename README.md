@@ -285,6 +285,8 @@ Ayrıntı sonuçlar CHANGELOG'dadır. Özet:
 ```bash
 python3.13 -m venv .venv && .venv/bin/pip install --require-hashes --only-binary :all: -r requirements.txt
 python3 -I tools/validate/component_validate.py . --strict --unsigned
+# güncel (Go) doğrulayıcı: CI'daki keylab-dogrulayici işi KeyLab'ı sabit commit'ten derler; yerelde (KeyLab ikilisiyle):
+#   keylab components validate <git archive arşivi: utility-<sürüm>.tar.gz> --unsigned
 test/run-all.sh
 LAB_CA_FILE=<gerekirse kök sertifika.pem> bats test/e2e/lab-docker.bats test/e2e/lab-native.bats test/e2e/lab-preview.bats test/e2e/lab-apt.bats test/e2e/lab-duvar.bats test/e2e/lab-proxy.bats test/e2e/lab-redisui.bats test/e2e/lab-kaldir.bats test/e2e/lab-pihole.bats test/e2e/lab-parola.bats   # Colima/Docker gerekir
 ```
