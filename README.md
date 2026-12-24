@@ -160,6 +160,18 @@ Küratörlü sürümler (artan; paket sürümüyle gelir): nginx `1.30.6`, `1.31
 
 **Sınırlar:** yalnız ufw'nin kullanıcı kuralları (`/etc/ufw/user.rules`, IPv4) ve gelen trafik varsayılanı değerlendirilir. `before.rules`'a elle eklenen kurallar, IPv6 kuralları, elle yazılmış iptables/nftables kuralları ile sunucu dışındaki güvenlik duvarları (bulut sağlayıcısı, yönlendirici) okunmaz. `acik` ve `atlanir`, porta ağdan erişimin **denendiği anlamına gelmez**.
 
+### Durum okumaları neden sudo ister (KeyLab uyarıları)
+
+`nginx_durum`, `mariadb_durum`, `redis_durum`, `proxy_durum`, `redisui_durum` ve `pihole_durum` salt okunurdur ama **sudo ister** (`docker_durum` ve `durum` istemez). Nedenleri:
+
+- **Ana klasör ve işaret dosyası** root'a aittir (`0750` / `0640`); bilerek böyle kurulur.
+- **Güvenlik duvarı durumu** (`ufw`) root olmadan okunamaz.
+- **Konteyner durumu** (`docker inspect`) docker soketine erişim ister.
+
+KeyLab'ın güncel doğrulayıcısı (`keylab components validate`) bu yüzden **28 uyarı** verir (6 kart özeti + 22 ayar okuması; hepsi bu altı eylemden gelir). Sonuç `✅ uyumlu`dur, uyarılar **bilinçli bırakılmıştır**: arayüz bu okumaları arka planda çalıştıramaz, kartın durumu terminalde açılır ve sudo parolası orada girilir (parola arayüze uğramaz). Etkisi: bu kartlar kendiliğinden yenilenmez, **Kontrol et** ile okunur.
+
+Sudo'suz okuma bilerek yapılmadı: işaret dosyasının iznini açmak güvenliği zayıflatır ve duvar ile konteyner okumalarını yine çözmez; okumayı ikiye bölmek altı uygulama için yeni playbook ve VM denemesi demektir. KeyLab'ın Go doğrulayıcısı CI'da koşmaz (CI'daki vendored Python doğrulayıcı bu sudo denetimlerini içermez), bu yüzden bu uyarılar CI'ı etkilemez.
+
 ## Nginx Proxy Manager
 Model: **dışarıya yalnız proxy açıktır.** Uygulamalar ortak Docker ağında (`kurulum_docker_ag`, varsayılan `kurulum`) port yayınlamadan durur; proxy onlara **konteyner adıyla** ulaşır. Yönlendirmeleri **NPM'nin kendi ekranında** siz tanımlarsınız: bu paket NPM'ye giriş yapmaz, parola istemez ve API'sini kullanmaz.
 
