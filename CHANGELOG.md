@@ -69,7 +69,7 @@ Birleştirme sürümü: eski `utility` paketi (saat dilimi, LANG, NTP; v0.1.0–
 - `utility` eylemleri **aynen** taşındı: `durum`, `preview`, `apply`, `geri_yukle` (playbooklar, roller, `component.json` eylem nesneleri ve 7 değişken utility v0.1.2 ile bire bir aynı; `utility/durum` kimliği, anahtarları ve sırası korunur, bayt karşılaştırmasıyla ve `lab-utility.bats` testiyle sınandı).
 - **`ntp_durum`** (salt okunur, sudo yok): etkin zaman hizmetleri (`hizmetler=chrony+systemd-timesyncd`…), chrony/senkron/ofset/kaynak bilgisi, `yonetilen_kaynak`, `proxmox=evet|hayir`.
 - **`ntp_ayarla`** (`preview` ön koşul, `yes-no`): yalnızca NTP (+ saat adımlama); saat dilimi ve locale'a dokunmaz; yedek alır; Proxmox'ta `--check` dahil reddeder. `systemd-timesyncd` kapatılmaz.
-- Docs: [docs/saat-dil-ntp.md](docs/saat-dil-ntp.md) (eski utility README'si), [docs/vm-turu-utility.md](docs/vm-turu-utility.md), [docs/vm-turu-utility-ek.md](docs/vm-turu-utility-ek.md) (birleşik paket için VM turu eki).
+- Docs: [docs/saat-dil-ntp.md](docs/saat-dil-ntp.md) (eski utility README'si); VM turu kayıtları (sonradan depodan çıkarıldı).
 - Testler: `test/backup.bats`, `test/clock.bats` (utility birim testleri), `test/e2e/lab-utility.bats` (LAB, 33 test: 27 utility + durum anahtar sırası + 5 NTP eylemi), kendi LAB'ı `test/e2e/utility-lab/` (port 2224; kurulum LAB'ı `test/e2e/lab/` port 2225). Release testleri artık kimliği `component.json`'dan okur.
 
 ### Denenmedi

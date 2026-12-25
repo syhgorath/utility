@@ -78,7 +78,7 @@ LAB'ın sınırları: chrony.service konteynerde başlamaz (`ConditionVirtualiza
 - **Saat adımlama (sapmış saat).** Ölçüm: seçili kaynak varsa `chronyc tracking` farkı, yoksa erişilebilir (reach>0) kaynakların en küçük mutlak farkı. Etkisi bir zaman sıçramasıdır (log damgaları, cron, auditd `time-change`, ssh/TOTP/sertifika). chrony bu koşuda kurulacaksa `preview` sapmayı ölçemez; `apply` chrony başlayınca ölçer. Gerçek VM'de DENENMEDİ (yalnız sahte `chronyc` ile LAB ve birim testi); elle `chronyc makestep` gerçek VM'de işe yaramıştı.
 
 ## Bilinen sorunlar
-- Ubuntu 26.04'te doğrudan `ansible-playbook --ask-become-pass` ile `Timeout (12s) waiting for privilege escalation prompt` alınır (sudo-rs): `-e ansible_become_exe=/usr/bin/sudo.ws` ekleyin. sshpocket menüsünün bunu kendi çözüp çözmediği doğrulanmadı. Ayrıntı: [vm-turu-utility.md](vm-turu-utility.md).
+- Ubuntu 26.04'te doğrudan `ansible-playbook --ask-become-pass` ile `Timeout (12s) waiting for privilege escalation prompt` alınır (sudo-rs): `-e ansible_become_exe=/usr/bin/sudo.ws` ekleyin. sshpocket menüsünün bunu kendi çözüp çözmediği doğrulanmadı.
 
 ## Yerel deneme
 ```bash
@@ -87,7 +87,7 @@ test/run-all.sh                                                          # hızl
 bats test/e2e/lab-utility.bats                                                   # LAB e2e (Docker/Colima; konteyneri sıfırdan kurar ve sonda kaldırır)
 test/e2e/utility-lab/up.sh && test/e2e/utility-lab/run.sh preview -e utility_timezone=Europe/Istanbul   # elle: sshpocket'siz, playbook'u dener
 ```
-`run.sh`, `component.json`'daki eylemin kendi komutunu çalıştırır; sshpocket'in menü/onay/ön koşul kapıları orada **yoktur**. Gerçek VM turu komutları: [vm-turu-utility.md](vm-turu-utility.md).
+`run.sh`, `component.json`'daki eylemin kendi komutunu çalıştırır; sshpocket'in menü/onay/ön koşul kapıları orada **yoktur**.
 
 ## Sürüm yayını (bakımcı)
 `VERSION`, `component.json`, `CHANGELOG.md` tutarlı olmalı (`scripts/check-consistency.py`). Etiket, imza ve Release **bakımcı** işidir; imza anahtarı repoya/CI'a/sohbete konmaz:

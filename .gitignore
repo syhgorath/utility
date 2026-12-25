@@ -27,3 +27,8 @@ GEMINI.*.md
 .codex/
 .cursor/
 .cursorrules
+
+# İç notlar (taslaklar, tamamlanmış tasarımlar, deneme günlükleri); yalnız yerelde tutulur
+docs/vm-turu.md
+docs/vm-turu-utility.md
+docs/vm-turu-utility-ek.md
