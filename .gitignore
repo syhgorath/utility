@@ -12,3 +12,23 @@ test/e2e/zz-gecici-*
 
 # ansible-lint önbelleği
 .ansible/
+
+# Yapay zekâ aracı talimatları ve yerel ayarları (kişisel; depoya girmez)
+AGENTS.md
+AGENTS.*.md
+CLAUDE.md
+CLAUDE.*.md
+GEMINI.md
+GEMINI.*.md
+.github/copilot-instructions.md
+.claude/
+.agents/
+.gemini/
+.codex/
+.cursor/
+.cursorrules
+
+# İç notlar (taslaklar, tamamlanmış tasarımlar, deneme günlükleri); yalnız yerelde tutulur
+docs/vm-turu.md
+docs/vm-turu-utility.md
+docs/vm-turu-utility-ek.md
