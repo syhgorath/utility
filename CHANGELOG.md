@@ -23,6 +23,7 @@ Biçim [Keep a Changelog](https://keepachangelog.com/) esas alınmıştır.
 - **Native MariaDB ilk kurulumda port/erişim uygulanmıyordu (v0.1.0 ve v0.2.0 etkilenir):** paket servisi varsayılan ayarla (127.0.0.1:3306) başlatıyor, koşu başarılı bitiyor ve kayda istenen adresi yazıyordu. Artık native MariaDB ve Redis'te dinlenen adres sunucudan okunur, farklıysa servis yeniden başlatılır, uygulanamazsa koşu hata verir (dosya doğru ama servis eski adreste kalmış durum da düzelir).
 
 ### Değişti
+- Kontrol makinesinde Python **3.15 kabul edilmiyor** (`>=3.12,<3.15`): pakette sabitlenen sürümler 3.15 ile kurulmuyor. KeyLab uygun bir Python varsa onu seçer, yoksa hangi sürümün gerektiğini yazar.
 - README: durum okumalarının (`nginx_durum` vb.) neden sudo istediği ve KeyLab doğrulayıcısının 28 uyarısının bilinçli bırakıldığı belgelendi (kod değişmedi).
 - CI'a `ansible-lint` eklendi (`lint` işi; yalnız geliştirme, pakete girmez, davranış değişmedi).
 - **Hızlandırma: SSH pipelining açıldı** (`ansible.cfg`). Modüller sunucuya dosya olarak kopyalanmaz; görev başına daha az gidiş geliş. Yeni sunucuda bir kez zararsız `[WARNING]: Module remote_tmp /root/.ansible/tmp did not exist …` satırı çıkar (klasör oluşturulur, tekrarlamaz). Gerçek VM'de (Ubuntu 26.04) nginx tek tık zinciri tek koşuda 146 sn → 91 sn. **Sınır:** sudoers'ta `Defaults requiretty` olan sunucuda `sudo` isteyen eylemler `must have a tty` hatasıyla durur (Debian/Ubuntu varsayılanında yok; çözüm README'de).
