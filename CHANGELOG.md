@@ -45,6 +45,9 @@ Biçim [Keep a Changelog](https://keepachangelog.com/) esas alınmıştır.
 - **ufw uyarısı moda göre:** Docker yayınında artık ufw kuralı önerilmez; Docker'ın yayınladığı portun ufw'ye takılmadığı söylenir. Native `agdan`'da kural önerisi sürer.
 - LAB'da sınandı (`test/e2e/lab-ag.bats`); gerçek VM'de **denenmedi**.
 
+### Düzeltildi
+- nginx, MariaDB ve Redis'in mod ayarı kaldırma için yanlış yeri gösteriyordu; artık uygulamanın kartındaki **Kaldır** düğmesini söylüyor.
+
 ## [0.2.1] - 2026-11-21
 
 ### Eklendi
