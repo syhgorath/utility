@@ -2146,7 +2146,7 @@
       "card": "nginx",
       "label": "Mod",
       "var": "kurulum_nginx_mod",
-      "description": "otomatik = kuruluysa mevcut mod, yeni kurulumda genel ayar. Kurulu uygulamada mod değiştirilemez: önce Genel eylemler'den kaldır, sonra yeni modla kur.",
+      "description": "otomatik = kuruluysa mevcut mod, yeni kurulumda genel ayar. Kurulu uygulamada mod değiştirilemez: önce uygulamanın kartındaki Kaldır ile kaldırın, sonra yeni modla kurun.",
       "value_labels": {
         "otomatik": "kuruluysa aynı kalır; yenide genel ayar (varsayılan native)",
         "native": "dağıtımın paketi",
@@ -2238,7 +2238,7 @@
       "card": "mariadb",
       "label": "Mod",
       "var": "kurulum_mariadb_mod",
-      "description": "otomatik = kuruluysa mevcut mod, yeni kurulumda genel ayar. Kurulu uygulamada mod değiştirilemez: önce Genel eylemler'den kaldır, sonra yeni modla kur.",
+      "description": "otomatik = kuruluysa mevcut mod, yeni kurulumda genel ayar. Kurulu uygulamada mod değiştirilemez: önce uygulamanın kartındaki Kaldır ile kaldırın, sonra yeni modla kurun.",
       "value_labels": {
         "otomatik": "kuruluysa aynı kalır; yenide genel ayar (varsayılan native)",
         "native": "dağıtımın paketi",
@@ -2334,7 +2334,7 @@
       "card": "redis",
       "label": "Mod",
       "var": "kurulum_redis_mod",
-      "description": "otomatik = kuruluysa mevcut mod, yeni kurulumda genel ayar. Kurulu uygulamada mod değiştirilemez: önce Genel eylemler'den kaldır, sonra yeni modla kur.",
+      "description": "otomatik = kuruluysa mevcut mod, yeni kurulumda genel ayar. Kurulu uygulamada mod değiştirilemez: önce uygulamanın kartındaki Kaldır ile kaldırın, sonra yeni modla kurun.",
       "value_labels": {
         "otomatik": "kuruluysa aynı kalır; yenide genel ayar (varsayılan native)",
         "native": "dağıtımın paketi",
