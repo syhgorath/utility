@@ -41,7 +41,7 @@ roots=$(tar -tzf "$ARCHIVE" | cut -d/ -f1 | sort -u)
 [ "$roots" = "$ID-$VERSION" ] || die "pakette beklenmeyen kök dizin(ler): $roots"
 inner=$(tar -xzOf "$ARCHIVE" "$ID-$VERSION/VERSION" | tr -d '[:space:]')
 [ "$inner" = "$VERSION" ] || die "paket içindeki VERSION ($inner) etiketle ($VERSION) aynı değil"
-if grep -qE "^$ID-$VERSION/(\.github/|tools/|scripts/|test/|ornekler/|dist/|\.gitattributes)" <<<"$(tar -tzf "$ARCHIVE")"; then
+if grep -qE "^$ID-$VERSION/(\.github/|tools/|scripts/|test/|ornekler/|dist/|\.gitattributes|\.gitarc\.json)" <<<"$(tar -tzf "$ARCHIVE")"; then
     die "pakette geliştirme dosyaları var (.gitattributes export-ignore kontrol edin)"
 fi
 
@@ -54,7 +54,8 @@ python3 -I tools/validate/component_validate.py "$ARCHIVE" --unsigned || die "s�
 ssh-keygen -Y sign -f "$KEY" -n "$NS" "$ARCHIVE"
 
 # Yayından önce kendi doğrulamamız (özel anahtardan türetilen public key, aynı principal/ad alanı)
-PUB=$(ssh-keygen -y -f "$KEY" | cut -d' ' -f1,2)
+# (release-gitarc.sh koşusunda anahtar tek anahtarlı geçici ajandadır; passphrase'i ikinci kez sormamak için oradan okunur)
+if [ "${RELEASE_AGENT:-}" = 1 ]; then PUB=$(ssh-add -L | head -n1 | cut -d' ' -f1,2); else PUB=$(ssh-keygen -y -f "$KEY" | cut -d' ' -f1,2); fi
 SIGNERS=$(mktemp); trap 'rm -f "$SIGNERS"' EXIT
 printf '%s namespaces="%s" %s\n' "$SIGNER_ID" "$NS" "$PUB" > "$SIGNERS"
 ssh-keygen -Y verify -f "$SIGNERS" -I "$SIGNER_ID" -n "$NS" -s "$ARCHIVE.sig" < "$ARCHIVE" >/dev/null \

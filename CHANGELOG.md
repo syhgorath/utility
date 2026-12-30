@@ -23,6 +23,7 @@ Biçim [Keep a Changelog](https://keepachangelog.com/) esas alınmıştır.
 - **Native MariaDB ilk kurulumda port/erişim uygulanmıyordu (v0.1.0 ve v0.2.0 etkilenir):** paket servisi varsayılan ayarla (127.0.0.1:3306) başlatıyor, koşu başarılı bitiyor ve kayda istenen adresi yazıyordu. Artık native MariaDB ve Redis'te dinlenen adres sunucudan okunur, farklıysa servis yeniden başlatılır, uygulanamazsa koşu hata verir (dosya doğru ama servis eski adreste kalmış durum da düzelir).
 
 ### Değişti
+- **GitArc ile yerel test ve yayın** (geliştirici aracı): `.gitarc.json` GitArc'ın Test ve Release düğmelerini `scripts/local-test.sh` ile `scripts/release-gitarc.sh` betiklerine bağlar. Yayın varsayılan olarak denemedir; imza passphrase'i ayrı pencerede bir kez sorulur, süre yetmeyecekse etiket atılmaz. Bu dosyalar pakete girmez.
 - Kontrol makinesinde Python **3.15 kabul edilmiyor** (`>=3.12,<3.15`): pakette sabitlenen sürümler 3.15 ile kurulmuyor. KeyLab uygun bir Python varsa onu seçer, yoksa hangi sürümün gerektiğini yazar.
 - README: durum okumalarının (`nginx_durum` vb.) neden sudo istediği ve KeyLab doğrulayıcısının 28 uyarısının bilinçli bırakıldığı belgelendi (kod değişmedi).
 - CI'a `ansible-lint` eklendi (`lint` işi; yalnız geliştirme, pakete girmez, davranış değişmedi).

@@ -41,6 +41,7 @@ jobs:
           bats test/backup.bats test/clock.bats test/duvar.bats test/proxy_yonetim.bats test/pihole_ag.bats
           bash test/test_release_script.sh
           bash test/test_release_publish.sh
+          bash test/test_release_gitarc.sh
 
   lint:
     runs-on: ubuntu-26.04
