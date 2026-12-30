@@ -304,3 +304,11 @@ LAB_CA_FILE=<gerekirse kök sertifika.pem> bats test/e2e/lab-docker.bats test/e2
 ```
 LAB notu: iç içe Docker için `/var/lib/docker` ve `/var/lib/containerd` ayrı volume'dür (yalnızca LAB; gerçek VM'de gerekmez). Ağda TLS'i araya giren bir güvenlik yazılımı varsa kök sertifikası yalnızca LAB konteynerine eklenir (`LAB_CA_FILE`); doğrulama kapatılmaz, paket buna bağımlı değildir.
 Yayın: `scripts/release.sh` / `release-publish.sh` (imza anahtarı ve yayın **kullanıcıdadır**). `release-publish.sh` Release doğrulandıktan sonra imzalı paket indeksini (`syhgorath/sshpocket-index`, `SSHPOCKET_INDEX_DIR`) günceller; normal sürümde `components.lock` PR'ı **gerekmez**. İndeks hatası Release'i geçersiz kılmaz: `index-publish.sh` tek başına yeniden çalıştırılabilir. İndeks deposunda yalnızca yerel commit oluşur, push kullanıcıdadır.
+
+### GitArc düğmeleriyle
+Depodaki `.gitarc.json`, GitArc'ın iki bölümünü bu depoya bağlar:
+
+- **Test:** `scripts/local-test.sh` (`quick` ya da `full`). Elle de koşar. CI'ın yerini tutmaz.
+- **Release > özel betik:** `scripts/release-gitarc.sh`. Önce "Deneme" açık koşun (varsayılan), sonra kapatıp yayımlayın. Passphrase macOS penceresinde bir kez sorulur. Sürüm, `VERSION` ile aynı yazılmalıdır; `VERSION` ve `CHANGELOG.md` önce sürüm PR'ıyla yükselir.
+
+GitArc'ın **"Tag & GitHub Release"** eylemini bu depoda kullanmayın: imzalı dosyaları yüklemeden Release açar, paket indeksi de güncellenmez. GitArc koşuyu 120 saniyede keser; vakit azaldıysa betik etiket atmadan durur, o zaman terminaldeki komutu kullanın.
