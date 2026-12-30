@@ -24,8 +24,9 @@ Biçim [Keep a Changelog](https://keepachangelog.com/) esas alınmıştır.
 
 ### Değişti
 - **Python 3.12 desteği kalktı:** paket eylemlerini çalıştıran bilgisayarda Python 3.13 ya da 3.14 gerekir (`brew install python@3.13`). Yönetilen sunucudaki Python etkilenmez.
+- `ansible-core` 2.21.5 → 2.22.1.
 - **GitArc ile yerel test ve yayın** (geliştirici aracı): `.gitarc.json` GitArc'ın Test ve Release düğmelerini `scripts/local-test.sh` ile `scripts/release-gitarc.sh` betiklerine bağlar. Yayın varsayılan olarak denemedir; imza passphrase'i ayrı pencerede bir kez sorulur, süre yetmeyecekse etiket atılmaz. Bu dosyalar pakete girmez.
-- Kontrol makinesinde Python **3.15 kabul edilmiyor** (`>=3.13,<3.15`): pakette sabitlenen sürümler 3.15 ile kurulmuyor. KeyLab uygun bir Python varsa onu seçer, yoksa hangi sürümün gerektiğini yazar.
+- Kontrol makinesinde Python **3.15 kabul edilmiyor** (`>=3.13,<3.15`): paket 3.15 ile henüz denenmiyor. KeyLab uygun bir Python varsa onu seçer, yoksa hangi sürümün gerektiğini yazar.
 - README: durum okumalarının (`nginx_durum` vb.) neden sudo istediği ve KeyLab doğrulayıcısının 28 uyarısının bilinçli bırakıldığı belgelendi (kod değişmedi).
 - CI'a `ansible-lint` eklendi (`lint` işi; yalnız geliştirme, pakete girmez, davranış değişmedi).
 - **Hızlandırma: SSH pipelining açıldı** (`ansible.cfg`). Modüller sunucuya dosya olarak kopyalanmaz; görev başına daha az gidiş geliş. Yeni sunucuda bir kez zararsız `[WARNING]: Module remote_tmp /root/.ansible/tmp did not exist …` satırı çıkar (klasör oluşturulur, tekrarlamaz). Gerçek VM'de (Ubuntu 26.04) nginx tek tık zinciri tek koşuda 146 sn → 91 sn. **Sınır:** sudoers'ta `Defaults requiretty` olan sunucuda `sudo` isteyen eylemler `must have a tty` hatasıyla durur (Debian/Ubuntu varsayılanında yok; çözüm README'de).
