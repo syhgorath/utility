@@ -102,6 +102,7 @@ expect_contains "  ozet dogrulandi mesaji" "$out" "yüklenen dosyaların özeti 
 expect_contains "  components.lock bilgisi: SHA-256" "$out" "SHA-256"
 expect_contains "  components.lock bilgisi: imzalayici satiri" "$out" 'namespaces="sshpocket-component"'
 expect_contains "  indeks: ID, surum, depo, arsiv ve imza iletildi" "$(cat "$TMP/index.log" 2>/dev/null)" "$ID $V sahip/depo --archive dist/$ID-$V.tar.gz --sig dist/$ID-$V.tar.gz.sig --yes"
+expect_contains "  indeks: asgari KeyLab surumu iletildi (eski KeyLab onermesin)" "$(cat "$TMP/index.log" 2>/dev/null)" "--requires-sshpocket 4.0.17"
 expect_contains "  indeks guncellendi mesaji" "$out" "indeks güncellendi"
 expect_not_contains "  lock PR'i artik gerekmez notu" "$out" "SİZ güncelleyin"
 expect_not_contains "  sshpocket reposuna dokunmaz (components.lock yazilmaz)" "$out" "components.lock'a yazıldı"

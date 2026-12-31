@@ -33,6 +33,8 @@ VERSION=$(tr -d '[:space:]' < VERSION)
 TAG="v$VERSION"
 ID=$(python3 -I -c 'import json; print(json.load(open("component.json"))["id"])')
 ARCHIVE="dist/$ID-$VERSION.tar.gz"
+# Bu paketin istediği asgari KeyLab sürümü: imzalı indekse yazılır, daha eski KeyLab bu paket sürümünü ÖNERMEZ. Bildirime yeni alan/eylem türü eklenince artırın.
+MIN_KEYLAB="4.0.17"
 SUMOF() { if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | cut -d' ' -f1; else shasum -a 256 "$1" | cut -d' ' -f1; fi; }
 
 [ "$(git rev-parse --abbrev-ref HEAD)" = "main" ] || die "main dalında değilsiniz"
@@ -76,7 +78,7 @@ echo "  2) scripts/release.sh  (paket + imza + kendi doğrulaması)"
 echo "  3) gh release create $TAG $ARCHIVE $ARCHIVE.sig --title $TAG --notes-file <CHANGELOG [$VERSION] bölümü, $(wc -l < "$NOTES" | tr -d ' ') satır>"
 echo "  4) yüklenen dosyaların SHA-256 özetini yerel dosyalarla karşılaştır"
 echo "  5) SHA-256 ve imzalayıcı satırını yazdır (bilgi; normal sürümde components.lock PR'ı GEREKMEZ, indeks halleder)"
-echo "  6) indeks: $INDEX_PUBLISH $ID $VERSION <sahip/depo> --archive $ARCHIVE --sig $ARCHIVE.sig --yes  (yerel commit; push sizde)"
+echo "  6) indeks: $INDEX_PUBLISH $ID $VERSION <sahip/depo> --archive $ARCHIVE --sig $ARCHIVE.sig --yes --requires-sshpocket $MIN_KEYLAB  (yerel commit; push sizde)"
 if [ "$DRY" = 1 ]; then echo "[dry-run] hiçbir şey yapılmadı."; exit 0; fi
 if [ "$YES" = 0 ]; then
     read -r -p "Devam edilsin mi? (etiket itilir, Release yayımlanır) [y/N] " ans </dev/tty || ans=""
@@ -110,11 +112,11 @@ done
 
 # 6) indeks: Release doğrulandıktan sonra (indeks hatası Release'i geçersiz kılmaz)
 INDEX_OK=1
-if ! "$INDEX_PUBLISH" "$ID" "$VERSION" "$REPO" --archive "$ARCHIVE" --sig "$ARCHIVE.sig" --yes; then
+if ! "$INDEX_PUBLISH" "$ID" "$VERSION" "$REPO" --archive "$ARCHIVE" --sig "$ARCHIVE.sig" --yes --requires-sshpocket "$MIN_KEYLAB"; then
     INDEX_OK=0
     echo "" >&2
     echo "UYARI: Release yayımlandı ama indeks güncellenemedi. Release geçerlidir; index-publish.sh tek başına yeniden çalıştırılabilir:" >&2
-    echo "  $INDEX_PUBLISH $ID $VERSION $REPO --archive $ARCHIVE --sig $ARCHIVE.sig --yes" >&2
+    echo "  $INDEX_PUBLISH $ID $VERSION $REPO --archive $ARCHIVE --sig $ARCHIVE.sig --yes --requires-sshpocket $MIN_KEYLAB" >&2
 fi
 echo ""
 if [ "$INDEX_OK" = 1 ]; then

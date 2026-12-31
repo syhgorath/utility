@@ -4,6 +4,10 @@ Biçim [Keep a Changelog](https://keepachangelog.com/) esas alınmıştır.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-31
+
+KeyLab 4.0.17 ya da üstü gerekir. Yayımlanmamış 0.2.1'in değişiklikleri de bu sürümle gelir (aşağıdaki bölüm).
+
 ### Eklendi
 - **Uygulama başına okuma:** `docker_durum` (sudo istemez), `nginx_durum`, `mariadb_durum`, `redis_durum`. Salt okunur; her biri yalnız kendi uygulamasını okur ve bildirir. Uygulama ayar kartlarının özeti ve `state.action` bu eylemlere taşındı (Saat ve Sistem kartları değişmedi).
 - **Parolayı kopyala:** `mariadb`, `redis` ve `pihole` ayar kartları parola dosyasının yerini bildirir (`setting_cards[].secret`); KeyLab kartta kopyalama düğmesi gösterir. Parola paket çıktısına girmez. MariaDB'de yalnız Docker kurulumu için geçerlidir. **Yeni KeyLab gerektirir:** alanı tanımayan ama ayar kartlarını denetleyen KeyLab paketi reddeder.
@@ -23,6 +27,7 @@ Biçim [Keep a Changelog](https://keepachangelog.com/) esas alınmıştır.
 - **Native MariaDB ilk kurulumda port/erişim uygulanmıyordu (v0.1.0 ve v0.2.0 etkilenir):** paket servisi varsayılan ayarla (127.0.0.1:3306) başlatıyor, koşu başarılı bitiyor ve kayda istenen adresi yazıyordu. Artık native MariaDB ve Redis'te dinlenen adres sunucudan okunur, farklıysa servis yeniden başlatılır, uygulanamazsa koşu hata verir (dosya doğru ama servis eski adreste kalmış durum da düzelir).
 
 ### Değişti
+- **`scripts/release-publish.sh` indekse asgari KeyLab sürümünü yazar** (`requires_sshpocket`, 4.0.17): eski KeyLab bu sürümü önermez.
 - **Python 3.12 desteği kalktı:** paket eylemlerini çalıştıran bilgisayarda Python 3.13 ya da 3.14 gerekir (`brew install python@3.13`). Yönetilen sunucudaki Python etkilenmez.
 - `ansible-core` 2.21.5 → 2.22.1.
 - **GitArc ile yerel test ve yayın** (geliştirici aracı): `.gitarc.json` GitArc'ın Test ve Release düğmelerini `scripts/local-test.sh` ile `scripts/release-gitarc.sh` betiklerine bağlar. Yayın varsayılan olarak denemedir; imza passphrase'i ayrı pencerede bir kez sorulur, süre yetmeyecekse etiket atılmaz. Bu dosyalar pakete girmez.
@@ -48,7 +53,7 @@ Biçim [Keep a Changelog](https://keepachangelog.com/) esas alınmıştır.
 ### Düzeltildi
 - nginx, MariaDB ve Redis'in mod ayarı kaldırma için yanlış yeri gösteriyordu; artık uygulamanın kartındaki **Kaldır** düğmesini söylüyor.
 
-## [0.2.1] - 2026-11-21
+## [0.2.1] - 2026-11-21 (ayrı yayımlanmadı; 0.3.0 ile geldi)
 
 ### Eklendi
 - `component.json`'a üst düzey **`settings`** alanı (KeyLab "Ayar kartları"): `ntp_kaynaklari`, `ntp_saat_adimlama`, `ntp_saat_kontrolcuden`, `saat_dilimi`, `sistem_dili`. Her ayar bir değişkeni uygulayan eyleme (`apply_via`) ve varsa sunucudaki gerçek değeri okuyan duruma (`state`) bağlar. Alan `items` içinde değil üst düzeydedir: yayımlanmış KeyLab üst düzeydeki bilinmeyen alanı yok sayar. Üst düzey **`setting_cards`** iki kart tanımlar (`saat`: Saat (NTP), `sistem`: Sistem) ve her ayar `card` alanıyla birine bağlanır (katalogda kart + ayar penceresi). `saat` kartına sağlık özeti (**`summary`**, `ntp_durum`'dan): Senkron, chrony, Sapma, Seçili kaynak, Kontrol makinesine fark. Uyarıyı yalnız senkron (`yes` değilse), sapma (|değer| > 1000 ms) ve kontrol makinesine fark (> 300 sn) verir; chrony ve seçili kaynak yalnız bilgidir (chrony'siz ama senkron sunucu sorunlu sayılmasın). Eylemler, değişkenler ve playbook davranışı **değişmedi**. KeyLab tarafında ve gerçek VM'de **denenmedi**.
